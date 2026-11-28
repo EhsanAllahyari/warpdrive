@@ -17,10 +17,10 @@ test("synthetic selector fixture covers admin, editor, organization, deleted and
   const users = calls.filter(({ sql }) => sql.includes("INSERT INTO users("));
   assert.deepEqual(
     users.map(({ values }) => values[3]),
-    [true, false],
+    [true, true, false],
   );
   const authAccounts = calls.filter(({ sql }) => sql.includes("INSERT INTO auth_accounts"));
-  assert.equal(authAccounts.length, 2);
+  assert.equal(authAccounts.length, 3);
   // The native-auth user ID is UUID and account ID is text: reusing one SQL
   // parameter for both columns is rejected by PostgreSQL's type inference.
   for (const { sql, values } of authAccounts) {

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { operationsTotp } from "./browser-operations.mjs";
 
 // This fixture is called only by browser-smoke-seed after its loopback-only admission.
 const id = (suffix) => `00000000-0000-4000-8000-000000000${suffix}`;
 const fixture = {
   admin: id("7a1"),
+  mobileAdmin: id("7ae"),
   regular: id("7a2"),
   permission: id("7a3"),
   organization: id("7a4"),
@@ -19,6 +21,7 @@ const fixture = {
   mobileLead: id("7ac"),
   regularLead: id("7ad"),
   adminEmail: "lead-person-admin@example.invalid",
+  mobileAdminEmail: "lead-person-mobile-admin@example.invalid",
   regularEmail: "lead-person-regular@example.invalid",
   organizationName: "CI Person Linking Organization",
   personName: "CI Casey Engineer",
@@ -36,6 +39,7 @@ export async function seedLeadPersonAttachBrowserFixture(client, password, flagK
   ]);
   for (const [idValue, email, name, isAdmin] of [
     [fixture.admin, fixture.adminEmail, "CI Lead Selector Admin", true],
+    [fixture.mobileAdmin, fixture.mobileAdminEmail, "CI Lead Selector Mobile Admin", true],
     [fixture.regular, fixture.regularEmail, "CI Lead Selector Editor", false],
   ]) {
     await client.query(
@@ -118,17 +122,63 @@ async function capture(page, name) {
   });
 }
 
+// Use the real native enrollment flow for a fresh synthetic admin. Never log,
+// persist or screenshot its setup key or recovery codes.
+async function signInSyntheticAdmin(page, email) {
+  await page.goto("/login");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill("CI-browser-only-password-2026!");
+  await page.locator('button[type="submit"]').click();
+  const enroll = page.getByRole("button", { name: "Set up authenticator", exact: true });
+  await enroll.waitFor({ state: "visible", timeout: 30000 });
+  await enroll
+    .locator("xpath=ancestor::section[1]")
+    .getByLabel("Current password", { exact: true })
+    .fill("CI-browser-only-password-2026!");
+  await enroll.click();
+  const keyNode = page
+    .getByText("Setup key", { exact: true })
+    .locator("..")
+    .locator('p[dir="ltr"]');
+  await keyNode.waitFor({ state: "visible" });
+  let setupKey = await keyNode.textContent();
+  await page.getByLabel("Authenticator code", { exact: true }).fill(operationsTotp(setupKey));
+  setupKey = "";
+  await page.getByRole("button", { name: "Verify code", exact: true }).click();
+  const recovery = page.getByRole("region", { name: "Recovery codes", exact: true });
+  await recovery.waitFor({ state: "visible" });
+  assert.equal(await recovery.locator("li").count(), 10);
+  await recovery
+    .getByRole("checkbox", { name: "I have stored my recovery codes safely", exact: true })
+    .check();
+  await recovery.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.waitForURL((url) => !/^\/(login|auth)(\/|$)/.test(url.pathname));
+}
+
 export async function runLeadPersonAttachBrowserSmoke({ journey, signIn, catalog }) {
   const copy = catalog("src/features/leads/messages/leads.en.json");
-  for (const [name, leadId, viewport, touch] of [
-    ["lead-person-attach-desktop", fixture.desktopLead, { width: 1280, height: 900 }, false],
-    ["lead-person-attach-mobile", fixture.mobileLead, { width: 390, height: 844 }, true],
+  for (const [name, leadId, viewport, touch, adminEmail] of [
+    [
+      "lead-person-attach-desktop",
+      fixture.desktopLead,
+      { width: 1280, height: 900 },
+      false,
+      fixture.adminEmail,
+    ],
+    [
+      "lead-person-attach-mobile",
+      fixture.mobileLead,
+      { width: 390, height: 844 },
+      true,
+      fixture.mobileAdminEmail,
+    ],
   ]) {
     await journey(
       name,
       "en",
-      async (page) => {
-        await signIn(page, fixture.adminEmail);
+      async (page, diagnosticsSafe) => {
+        await signInSyntheticAdmin(page, adminEmail);
+        diagnosticsSafe();
         await page.goto(`/leads/${leadId}`);
         const section = page.getByRole("region", { name: copy.attachExistingPerson, exact: true });
         const select = section.getByLabel(copy.selectExistingPerson, { exact: true });
@@ -174,6 +224,7 @@ export async function runLeadPersonAttachBrowserSmoke({ journey, signIn, catalog
       },
       viewport,
       touch,
+      true,
     );
   }
   await journey("lead-person-attach-non-admin", "en", async (page) => {
