@@ -198,6 +198,9 @@ try {
   const { runAgencyProjectsBrowserSmoke } = await import("./agency-projects-browser.mjs");
   await runAgencyProjectsBrowserSmoke({ journey, signIn, catalog });
 
+  const { runLeadPersonAttachBrowserSmoke } = await import("./lead-person-attach-browser.mjs");
+  await runLeadPersonAttachBrowserSmoke({ journey, signIn, catalog });
+
   await journey("deal-persistence", "en", async (page) => {
     await login(page);
     await page.goto(pipeline);
