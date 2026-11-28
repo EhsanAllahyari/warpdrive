@@ -14,11 +14,13 @@ export function LeadPersonAttach({
   updatedAt,
   orgId,
   orgName,
+  hideEmail = false,
 }: {
   leadId: string;
   updatedAt: Date | string;
   orgId: string;
   orgName: string;
+  hideEmail?: boolean;
 }): React.ReactNode {
   const t = useAppTranslations("leads");
   const router = useRouter();
@@ -27,9 +29,21 @@ export function LeadPersonAttach({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   const inFlight = useRef(false);
+  const unavailable = people.isLoading || people.isFetching || people.isError;
+  // Discard a previous selection when a background refetch fails, so recovery cannot
+  // silently restore a choice based on cached results.
+  const [previousError, setPreviousError] = useState(people.isError);
+  if (people.isError !== previousError) {
+    setPreviousError(people.isError);
+    if (people.isError) setSelected("");
+  }
   const active = (people.data ?? []).filter((p) => p.orgId === orgId && p.deletedAt === null);
   const label = (p: (typeof active)[number]) =>
-    `${p.name.trim()}${p.primaryEmail ? ` — ${p.primaryEmail.trim()}` : ""}`;
+    `${p.name.trim()}${
+      !hideEmail && p.primaryEmail !== null && p.primaryEmail.trim() !== ""
+        ? ` — ${p.primaryEmail.trim()}`
+        : ""
+    }`;
   const frequencies = new Map<string, number>();
   for (const candidate of active) {
     const key = label(candidate).toLocaleLowerCase();
@@ -41,7 +55,7 @@ export function LeadPersonAttach({
   const person = candidates.find((p) => p.id === selected);
 
   async function attach(): Promise<void> {
-    if (person === undefined || inFlight.current) return;
+    if (person === undefined || inFlight.current || unavailable) return;
     inFlight.current = true;
     setPending(true);
     setError(false);
@@ -82,7 +96,7 @@ export function LeadPersonAttach({
           setSelected(event.target.value);
           setError(false);
         }}
-        disabled={pending || people.isLoading || people.isError}
+        disabled={pending || unavailable}
       >
         <option value="">{t("selectExistingPerson")}</option>
         {candidates.map((candidate) => (
@@ -102,7 +116,7 @@ export function LeadPersonAttach({
       {ambiguous && (
         <p className="mt-1 text-xs text-muted-foreground">{t("attachPersonAmbiguous")}</p>
       )}
-      {person && (
+      {person && !unavailable && (
         <p className="mt-2 text-xs">
           {t("attachPersonConfirmation", { person: label(person), organization: orgName })}
         </p>
@@ -110,7 +124,7 @@ export function LeadPersonAttach({
       <button
         type="button"
         className="mt-2 rounded-md border px-3 py-1.5 text-sm disabled:opacity-50"
-        disabled={!person || pending}
+        disabled={!person || pending || unavailable}
         onClick={() => void attach()}
       >
         {pending ? t("attachingPerson") : t("attachPerson")}

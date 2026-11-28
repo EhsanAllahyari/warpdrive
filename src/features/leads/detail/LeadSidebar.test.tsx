@@ -7,11 +7,15 @@ import type { CustomFieldDef } from "@/types/customFields";
 import type { LeadDetail } from "../leadRepo";
 import { LeadSidebar } from "./LeadSidebar";
 
+const peopleQuery = vi.hoisted(() =>
+  vi.fn(() => ({ data: [] as Person[], isLoading: false, isError: false })),
+);
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/trpc-client", () => ({
   trpc: {
     contacts: {
-      listPeopleForOrg: { useQuery: () => ({ data: [], isLoading: false, isError: false }) },
+      listPeopleForOrg: { useQuery: peopleQuery },
     },
     labels: { listByTarget: { useQuery: () => ({ data: [] }) } },
     enrichment: { status: { useQuery: () => ({ data: { ready: false, providers: [] } }) } },
@@ -288,4 +292,21 @@ it("offers association only to admins for an unlinked, unconverted lead with its
     />,
   );
   expect(screen.queryByRole("region", { name: "Link an existing person" })).not.toBeInTheDocument();
+});
+
+it("passes hidden person email settings to the attachment selector", () => {
+  peopleQuery.mockReturnValueOnce({ data: [basePerson], isLoading: false, isError: false });
+  render(
+    <LeadSidebar
+      lead={{ ...baseLead, personId: null }}
+      owners={[]}
+      person={null}
+      org={baseOrg}
+      canAttachPerson
+      hiddenPersonFields={new Set(["emails"])}
+    />,
+  );
+  const section = within(screen.getByRole("region", { name: "Link an existing person" }));
+  expect(section.getByRole("option", { name: "Jane Roe" })).toBeInTheDocument();
+  expect(section.queryByText(/jane@acme.com/)).not.toBeInTheDocument();
 });

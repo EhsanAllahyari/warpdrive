@@ -138,6 +138,7 @@ export function LeadSidebar({
             updatedAt={lead.updatedAt}
             orgId={org.id}
             orgName={org.name}
+            hideEmail={hiddenPersonFields.has("emails")}
           />
         )}
 

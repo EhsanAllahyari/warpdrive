@@ -116,3 +116,83 @@ it("does not offer indistinguishable contact records for selection", () => {
   expect(screen.getByText(/Some people have identical details/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Link person" })).toBeDisabled();
 });
+
+it("honors hidden email fields in choices and confirmation", () => {
+  render(
+    <LeadPersonAttach
+      leadId="lead-1"
+      updatedAt="2026-11-28T00:00:00.000Z"
+      orgId="org-1"
+      orgName="Acme"
+      hideEmail
+    />,
+  );
+  expect(screen.getByRole("option", { name: "Dana Smith" })).toBeInTheDocument();
+  expect(screen.queryByText(/dana@example.com/)).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Select a person"), { target: { value: "person-1" } });
+  expect(screen.getByText("Link Dana Smith at Acme to this lead?")).toBeInTheDocument();
+  expect(screen.queryByText(/dana@example.com/)).not.toBeInTheDocument();
+});
+
+it("treats same-name contacts as ambiguous when distinguishing emails are hidden", () => {
+  mocks.query.mockReturnValue({
+    isLoading: false,
+    isError: false,
+    data: [
+      { id: "one", name: "Alex", primaryEmail: "one@example.com", orgId: "org-1", deletedAt: null },
+      { id: "two", name: "Alex", primaryEmail: "two@example.com", orgId: "org-1", deletedAt: null },
+    ],
+  });
+  render(
+    <LeadPersonAttach
+      leadId="lead-1"
+      updatedAt="2026-11-28T00:00:00.000Z"
+      orgId="org-1"
+      orgName="Acme"
+      hideEmail
+    />,
+  );
+  expect(screen.queryByRole("option", { name: /Alex/ })).not.toBeInTheDocument();
+  expect(screen.getByText(/Some people have identical details/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Link person" })).toBeDisabled();
+});
+
+it("clears a selected cached person on query failure and does not restore it on recovery", () => {
+  const original = mocks.query();
+  const props = {
+    leadId: "lead-1",
+    updatedAt: "2026-11-28T00:00:00.000Z",
+    orgId: "org-1",
+    orgName: "Acme",
+  };
+  const { rerender } = render(<LeadPersonAttach {...props} />);
+  fireEvent.change(screen.getByLabelText("Select a person"), { target: { value: "person-1" } });
+  expect(screen.getByRole("button", { name: "Link person" })).toBeEnabled();
+  mocks.query.mockReturnValue({ ...original, isError: true });
+  rerender(<LeadPersonAttach {...props} />);
+  const button = screen.getByRole("button", { name: "Link person" });
+  expect(button).toBeDisabled();
+  fireEvent.click(button);
+  expect(mocks.update).not.toHaveBeenCalled();
+  mocks.query.mockReturnValue(original);
+  rerender(<LeadPersonAttach {...props} />);
+  expect(screen.getByLabelText("Select a person")).toHaveValue("");
+  expect(button).toBeDisabled();
+});
+
+it("prevents submission while a cached people query is refetching", () => {
+  const original = mocks.query();
+  const props = {
+    leadId: "lead-1",
+    updatedAt: "2026-11-28T00:00:00.000Z",
+    orgId: "org-1",
+    orgName: "Acme",
+  };
+  const { rerender } = render(<LeadPersonAttach {...props} />);
+  fireEvent.change(screen.getByLabelText("Select a person"), { target: { value: "person-1" } });
+  mocks.query.mockReturnValue({ ...original, isFetching: true });
+  rerender(<LeadPersonAttach {...props} />);
+  expect(screen.getByRole("button", { name: "Link person" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Link person" }));
+  expect(mocks.update).not.toHaveBeenCalled();
+});
