@@ -41,6 +41,7 @@ export function LoginScreen({
   );
   const task = useAuthAction();
   const hydrated = useHydrated();
+  const fieldsDisabled = !hydrated || task.busy;
   const router = useRouter();
   const destination = authReturnQuery(returnTo);
   const continuation = `/auth/continue${destination}`;
@@ -140,12 +141,7 @@ export function LoginScreen({
       {preferredMethod === "passkey" && passkeyAction}
       {preferredProvider !== undefined && providerAction(preferredProvider, true)}
       {config?.emailPassword === true && (
-        <form
-          method="post"
-          onSubmit={submit}
-          aria-busy={!hydrated || task.busy}
-          className="space-y-4"
-        >
+        <form method="post" onSubmit={submit} aria-busy={fieldsDisabled} className="space-y-4">
           <AuthField
             label={L.email}
             type="email"
@@ -162,7 +158,7 @@ export function LoginScreen({
               setPasswordRejections(0);
               task.setError(null);
             }}
-            disabled={task.busy}
+            disabled={fieldsDisabled}
           />
           <AuthField
             label={L.password}
@@ -185,11 +181,11 @@ export function LoginScreen({
               setPassword(e.target.value);
               task.setError(null);
             }}
-            disabled={task.busy}
+            disabled={fieldsDisabled}
           />
           {inlineError && <AuthFeedback error={task.error} notice={null} />}
           <fieldset aria-label={L.signInOptions} className="grid min-w-0 gap-2.5">
-            <Button type="submit" className="w-full rounded-lg" disabled={!hydrated || task.busy}>
+            <Button type="submit" className="w-full rounded-lg" disabled={fieldsDisabled}>
               {task.busy ? L.working : L.signIn}
               {preferredMethod === "email" && (
                 <span aria-hidden="true" className="ms-auto text-xs opacity-70">

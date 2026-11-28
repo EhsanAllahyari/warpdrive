@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/features/i18n/LocaleProvider";
 import { LoginScreen } from "../LoginScreen";
@@ -21,6 +22,23 @@ afterEach(() => {
   vi.clearAllMocks();
   // biome-ignore lint/suspicious/noDocumentCookie: reset the actual non-secret preference between browser-unit cases.
   document.cookie = `${LAST_SIGN_IN_METHOD_COOKIE}=; Path=/; Max-Age=0`;
+});
+
+it("enables the credential fields and submit together after hydration", () => {
+  const form = (
+    <LocaleProvider locale="en">
+      <LoginScreen config={{ emailPassword: true, passkeys: false, providers: [] }} />
+    </LocaleProvider>
+  );
+  const document = new DOMParser().parseFromString(renderToString(form), "text/html");
+  expect(document.querySelector('input[name="email"]:disabled')).not.toBeNull();
+  expect(document.querySelector('input[name="password"]:disabled')).not.toBeNull();
+  expect(document.querySelector('button[type="submit"]:disabled')).not.toBeNull();
+
+  render(form);
+  expect(screen.getByLabelText("Email address")).toBeEnabled();
+  expect(screen.getByLabelText("Password")).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
 });
 
 it("prioritizes the previous available method without automatically starting authentication", () => {
