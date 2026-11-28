@@ -10,6 +10,9 @@ import { LeadSidebar } from "./LeadSidebar";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/trpc-client", () => ({
   trpc: {
+    contacts: {
+      listPeopleForOrg: { useQuery: () => ({ data: [], isLoading: false, isError: false }) },
+    },
     labels: { listByTarget: { useQuery: () => ({ data: [] }) } },
     enrichment: { status: { useQuery: () => ({ data: { ready: false, providers: [] } }) } },
     useUtils: () => ({ contacts: { contactTimeline: { invalidate: () => Promise.resolve() } } }),
@@ -253,4 +256,36 @@ it("saves an inline lead custom field through updateLeadAction", async () => {
       "csrf",
     ),
   );
+});
+
+it("offers association only to admins for an unlinked, unconverted lead with its visible organization", () => {
+  const lead = { ...baseLead, personId: null };
+  const { rerender } = render(<LeadSidebar lead={lead} owners={[]} person={null} org={baseOrg} />);
+  expect(screen.queryByRole("region", { name: "Link an existing person" })).not.toBeInTheDocument();
+  rerender(<LeadSidebar lead={lead} owners={[]} person={null} org={baseOrg} canAttachPerson />);
+  expect(screen.getByRole("region", { name: "Link an existing person" })).toBeInTheDocument();
+  rerender(
+    <LeadSidebar
+      lead={{ ...lead, convertedDealId: "deal-1" }}
+      owners={[]}
+      person={null}
+      org={baseOrg}
+      canAttachPerson
+    />,
+  );
+  expect(screen.queryByRole("region", { name: "Link an existing person" })).not.toBeInTheDocument();
+  rerender(
+    <LeadSidebar lead={lead} owners={[]} person={basePerson} org={baseOrg} canAttachPerson />,
+  );
+  expect(screen.queryByRole("region", { name: "Link an existing person" })).not.toBeInTheDocument();
+  rerender(
+    <LeadSidebar
+      lead={{ ...lead, orgId: "other" }}
+      owners={[]}
+      person={null}
+      org={baseOrg}
+      canAttachPerson
+    />,
+  );
+  expect(screen.queryByRole("region", { name: "Link an existing person" })).not.toBeInTheDocument();
 });
