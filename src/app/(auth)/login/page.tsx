@@ -16,7 +16,12 @@ export default async function LoginPage({
     next?: string | string[];
   }>;
 }): Promise<ReactNode> {
-  const [query, config] = await Promise.all([searchParams, getFrontendConfig()]);
+  const [query, providers] = await Promise.all([
+    searchParams,
+    getFrontendConfig()
+      .then((config) => config.AUTH_PROVIDERS)
+      .catch(() => undefined),
+  ]);
   // Only the callback's allow-listed display flag is interpreted; arbitrary URL values are never rendered.
   const returnTo =
     typeof query?.returnTo === "string"
@@ -26,7 +31,7 @@ export default async function LoginPage({
         : undefined;
   return (
     <LoginScreen
-      config={config.AUTH_PROVIDERS}
+      config={providers}
       failed={query?.error === "auth_failed"}
       signedOut={query?.signedOut === "1"}
       returnTo={returnTo}

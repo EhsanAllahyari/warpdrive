@@ -63,7 +63,11 @@ describe("LeadsInbox empty states", () => {
     expect(screen.queryByRole("table")).toBeNull();
     const empty = screen.getByRole("status");
     expect(empty).toHaveTextContent(STRINGS.leads.emptyBody);
-    fireEvent.click(within(empty).getByRole("button", { name: STRINGS.leads.emptyAction }));
+    const panel = empty.parentElement;
+    if (panel === null) throw new Error("Missing empty lead panel");
+    const addLead = within(panel).getByRole("button", { name: STRINGS.leads.emptyAction });
+    expect(empty).not.toContainElement(addLead);
+    fireEvent.click(addLead);
     expect(screen.getByTestId("add-lead-modal")).toBeInTheDocument();
   });
 
