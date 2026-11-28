@@ -7,6 +7,7 @@ import { activityTypes, teams } from "@/db/schema";
 import { goals } from "@/db/schema/goals";
 import { listTypes } from "@/features/activities/typesRepo";
 import { projectLanding } from "@/features/agency-projects/nativeViews";
+import { authProviders } from "@/features/auth/better/providers";
 import { resolveWorkflowSession } from "@/features/auth/better/sessionPolicy";
 import { CSRF_COOKIE } from "@/features/auth/csrf";
 import { parseBillingConfig } from "@/features/billing/config";
@@ -49,6 +50,7 @@ import { getWorkflow } from "@/features/workflows/queries";
 import { readWorkflowV2 } from "@/features/workflows/v2/persistence";
 import { resolveWorkflowEngine } from "@/features/workflows/v2/queries";
 import { readWorkflowRuntime } from "@/features/workflows/v2/runtime";
+import { listPendingWorkflowV2Inputs, readWorkflowV2Form } from "@/features/workflows/v2/waits";
 import type { HydratedActor } from "@/server/hydrateActor";
 import { backendRequest } from "@/server/request";
 import { protectedProcedure, publicProcedure, router } from "@/server/trpc/trpc";
@@ -64,6 +66,7 @@ export const frontendRouter = router({
   configuration: publicProcedure.query(() => {
     return {
       BASE_URL: env.BASE_URL,
+      AUTH_PROVIDERS: authProviders(env),
       MCP_ENABLED: env.MCP_ENABLED,
       SALES_NEXT_ACTION_QUEUE_ENABLED: env.SALES_NEXT_ACTION_QUEUE_ENABLED,
       SALES_PIPELINE_LIFECYCLE_ENABLED: env.SALES_PIPELINE_LIFECYCLE_ENABLED,
@@ -219,6 +222,18 @@ export const frontendRouter = router({
     }
     const workflow = await getWorkflow(ctx.db, ctx.actor, input.id, signal);
     return workflow.ok ? { engine: 1 as const, value: workflow.value } : null;
+  }),
+  workflowRequests: protectedProcedure.query(({ ctx }) =>
+    listPendingWorkflowV2Inputs(ctx.db, ctx.actor, AbortSignal.timeout(10_000)),
+  ),
+  workflowRequest: protectedProcedure.input(recordId).query(async ({ ctx, input }) => {
+    const result = await readWorkflowV2Form(
+      ctx.db,
+      ctx.actor,
+      input.id,
+      AbortSignal.timeout(10_000),
+    );
+    return result.ok ? result.value : null;
   }),
   goalSettings: protectedProcedure.query(async ({ ctx }) => {
     if (!can(ctx.actor, "goals.manage")) throw new TRPCError({ code: "FORBIDDEN" });

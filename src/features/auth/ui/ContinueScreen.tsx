@@ -4,34 +4,40 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { useLocale } from "@/features/i18n/LocaleProvider";
 import { authScreensMessagesForLocale } from "../authScreensMessages";
+import type { SecurityStatus } from "../better/contracts";
 import { AssistedRecovery } from "./AssistedRecovery";
 import { AuthFrame } from "./AuthFrame";
-import { safeAuthDestination } from "./authUiModel";
+import { type AuthFlowMessages, authReturnQuery, safeAuthDestination } from "./authUiModel";
 import { FreshVerification } from "./FreshVerification";
 import { MfaPanel } from "./MfaPanel";
 import { rememberSignInMethod } from "./signInMethod";
 import { useAccountStatus, useAuthProviders } from "./useAccountStatus";
+
+function continuationTitle(status: SecurityStatus | null, copy: AuthFlowMessages): string {
+  if (status?.needsEnrollment === true) return copy.enrollTitle;
+  if (status?.needsMfa === true) return copy.mfaTitle;
+  if (status?.emailVerified === false) return copy.verifyTitle;
+  return copy.openingWorkspace;
+}
 
 export function ContinueScreen({ returnTo }: { returnTo?: string }) {
   const L = authScreensMessagesForLocale(useLocale()).flow;
   const { status, error, refresh } = useAccountStatus();
   const router = useRouter();
   const { config, error: providerError, retry: retryProviders } = useAuthProviders();
+  const destination = authReturnQuery(returnTo);
+  const needsSecurityStep =
+    status?.emailVerified === true && (status.needsMfa || status.needsEnrollment);
   useEffect(() => {
     if (status?.emailVerified === true && !status.needsMfa && !status.needsEnrollment) {
       rememberSignInMethod(status.authMethod, config ?? undefined);
       router.replace(safeAuthDestination(returnTo));
     }
   }, [status, config, returnTo, router]);
-  const title =
-    status?.needsEnrollment === true
-      ? L.enrollTitle
-      : status?.needsMfa === true
-        ? L.mfaTitle
-        : L.securityTitle;
+  const title = continuationTitle(status, L);
   return (
     <AuthFrame title={title}>
-      {providerError && (
+      {providerError && needsSecurityStep && (
         <div className="space-y-2">
           <p role="alert" className="text-sm text-destructive">
             {L.networkError}
@@ -55,16 +61,20 @@ export function ContinueScreen({ returnTo }: { returnTo?: string }) {
           <Button variant="outline" onClick={() => void refresh(new AbortController().signal)}>
             {L.retryStatus}
           </Button>
-          <a href="/login" className="block text-sm text-action">
+          <a href={`/login${destination}`} className="block text-sm text-action">
             {L.backToLogin}
           </a>
         </>
       )}
-      {status === null && error === null && <p role="status">{L.loading}</p>}
+      {status === null && error === null && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {L.loading}
+        </p>
+      )}
       {status !== null && !status.emailVerified ? (
         <>
           <p>{L.verifyEmailRequired}</p>
-          <a href="/auth/verify-email" className="text-action">
+          <a href={`/auth/verify-email${destination}`} className="text-action">
             {L.sendVerification}
           </a>
         </>
@@ -76,9 +86,11 @@ export function ContinueScreen({ returnTo }: { returnTo?: string }) {
           onComplete={() => void refresh(new AbortController().signal)}
         />
       ) : status ? (
-        <p role="status">{L.working}</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          {L.openingWorkspace}
+        </p>
       ) : null}
-      <a href="/auth/recovery" className="block text-sm text-action">
+      <a href={`/auth/recovery${destination}`} className="block text-sm text-action">
         {L.accountRecovery}
       </a>
     </AuthFrame>
@@ -94,6 +106,7 @@ export function MfaScreen({
 }) {
   const L = authScreensMessagesForLocale(useLocale()).flow;
   const router = useRouter();
+  const destination = authReturnQuery(returnTo);
   const { config, error: providerError, retry: retryProviders } = useAuthProviders();
   return (
     <AuthFrame title={recovery ? L.recoveryCodes : L.mfaTitle}>
@@ -111,22 +124,16 @@ export function MfaScreen({
         initialRecovery={recovery}
         allowPasskeys={config?.passkeys === true}
         mode="challenge"
-        onComplete={() =>
-          router.replace(
-            returnTo === undefined
-              ? "/auth/continue"
-              : `/auth/continue?returnTo=${encodeURIComponent(safeAuthDestination(returnTo))}`,
-          )
-        }
+        onComplete={() => router.replace(`/auth/continue${destination}`)}
       />
       {recovery && <AssistedRecovery />}
       <p className="text-xs text-muted-foreground">{L.supportRecovery}</p>
       {!recovery && (
-        <a href="/auth/recovery" className="block text-sm text-action">
+        <a href={`/auth/recovery${destination}`} className="block text-sm text-action">
           {L.accountRecovery}
         </a>
       )}
-      <a href="/login" className="text-sm text-action">
+      <a href={`/login${destination}`} className="text-sm text-action">
         {L.backToLogin}
       </a>
     </AuthFrame>

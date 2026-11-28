@@ -15,7 +15,7 @@ export default async function DashboardPage(): Promise<React.ReactNode> {
   const S = await getStatsMessages();
   const ctx = await createContext();
   if (ctx.actor === null) {
-    return <main>{S._extra.unauthorized}</main>;
+    return <section>{S._extra.unauthorized}</section>;
   }
 
   const canViewOthers = can(ctx.actor, "stats.viewOthers");
@@ -34,7 +34,7 @@ export default async function DashboardPage(): Promise<React.ReactNode> {
   const today = todayInZone(reportingPreferences.timeZone, new Date());
 
   return (
-    <main aria-label={S.title}>
+    <section aria-label={S.title}>
       <Dashboard
         canViewOthers={canViewOthers}
         canManageGoals={canManageGoals}
@@ -44,6 +44,6 @@ export default async function DashboardPage(): Promise<React.ReactNode> {
         currency={currency}
         defaultPipelineId={defaultPipelineId}
       />
-    </main>
+    </section>
   );
 }

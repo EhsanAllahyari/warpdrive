@@ -11,6 +11,7 @@ export default async function AuthPage({
     <PasswordFlow
       mode="verify"
       token={typeof query?.token === "string" ? query.token : undefined}
+      returnTo={typeof query?.returnTo === "string" ? query.returnTo : undefined}
     />
   );
 }

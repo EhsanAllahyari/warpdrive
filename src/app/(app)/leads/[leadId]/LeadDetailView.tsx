@@ -36,7 +36,7 @@ export async function LeadDetailView({ leadId }: { leadId: string }): Promise<Re
   } = detail;
 
   return (
-    <main aria-label={t("leadText")} className="h-full">
+    <section aria-label={t("leadText")} className="h-full">
       <CustomFieldRefLabelsProvider value={refLabels}>
         <LeadWorkspaceClient
           lead={loaded.lead}
@@ -50,6 +50,6 @@ export async function LeadDetailView({ leadId }: { leadId: string }): Promise<Re
           baseCurrency={baseCurrency}
         />
       </CustomFieldRefLabelsProvider>
-    </main>
+    </section>
   );
 }

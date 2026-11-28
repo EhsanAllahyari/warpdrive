@@ -474,7 +474,7 @@ export async function runBrowserRollout() {
     await page.locator('input[name="email"]').fill(profile.email);
     await page.locator('input[name="password"]').fill(profile.password);
     await page.locator('button[type="submit"]').click();
-    const board = page.getByRole("main", { name: `Board ${profile.pipelineName}`, exact: true });
+    const board = page.getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true });
     await board.waitFor({ state: "visible" });
     if (profile.scenario !== REPEAT_SCENARIO)
       await until(async () => (await topBarGap(page)) === `${profile.topBarGaps[0]}px`, 10000);
@@ -594,7 +594,7 @@ export async function runBrowserRollout() {
     const htmlTag = /<html(?:\s[^>]*)?>/iu.exec(await documentResponse.text())?.[0];
     requireProof(/\sdata-dpl-id="(wd-[a-f0-9]{40})"/u.exec(htmlTag ?? "")?.[1] === current);
     await fresh
-      .getByRole("main", { name: `Board ${profile.pipelineName}`, exact: true })
+      .getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true })
       .waitFor({ state: "visible" });
     if (profile.scenario !== REPEAT_SCENARIO)
       await until(async () => (await topBarGap(fresh)) === `${profile.topBarGaps[1]}px`, 10000);

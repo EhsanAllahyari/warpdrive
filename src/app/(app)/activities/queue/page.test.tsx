@@ -79,6 +79,6 @@ test("renders with only the protected actor identity and account language", asyn
     "data-actor",
     "protected-native-actor",
   );
-  expect(screen.getByRole("main")).toHaveAccessibleName("اقدام‌های بعدی");
+  expect(screen.getByRole("region")).toHaveAccessibleName("اقدام‌های بعدی");
   await expect(generateMetadata()).resolves.toEqual({ title: "اقدام‌های بعدی" });
 });

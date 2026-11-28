@@ -25,7 +25,7 @@ export default async function PeopleListPage(): Promise<React.ReactNode> {
     redirect("/login");
   }
   return (
-    <main aria-label={t("people")} className="flex flex-col gap-4">
+    <section aria-label={t("people")} className="flex flex-col gap-4">
       <PageHeading
         crumbs={[{ label: t("contacts"), href: "/contacts/people" }, { label: t("people") }]}
         title={t("people")}
@@ -35,7 +35,7 @@ export default async function PeopleListPage(): Promise<React.ReactNode> {
       <Suspense fallback={<ListSectionSkeleton />}>
         <PeopleSection actorId={ctx.actor.id} />
       </Suspense>
-    </main>
+    </section>
   );
 }
 

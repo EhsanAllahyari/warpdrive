@@ -2,6 +2,7 @@
 
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { AuthFrame } from "@/features/auth/ui/AuthFrame";
 import { useAppTranslations } from "@/features/i18n/LocaleProvider";
 
 interface ConsentProps {
@@ -37,48 +38,41 @@ function redirectDisplay(redirectUri: string): string {
 export function Consent({ action, clientName, redirectUri }: ConsentProps): React.ReactElement {
   const t = useAppTranslations("utilities.consent");
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/30 p-6">
-      <section className="w-full max-w-md space-y-6 rounded-xl border bg-card p-6 shadow-sm">
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">{t("request")}</p>
-          <h1 className="text-balance text-2xl font-semibold">
-            {t.rich("title", { brand: (chunks) => <bdi dir="ltr">{chunks}</bdi> })}
-          </h1>
-          <p className="text-pretty text-sm text-muted-foreground">{t("permissions")}</p>
+    <AuthFrame
+      title={t.rich("title", { brand: (chunks) => <bdi dir="ltr">{chunks}</bdi> })}
+      description={t("permissions")}
+    >
+      <dl className="space-y-3 rounded-lg border bg-muted/40 p-4 text-sm">
+        <div className="space-y-1">
+          <dt className="text-xs font-medium text-muted-foreground">{t("clientName")}</dt>
+          <dd data-testid="consent-client-name" className="break-words font-medium">
+            <bdi dir="auto">{clientName}</bdi>
+          </dd>
         </div>
+        <div className="space-y-1">
+          <dt className="text-xs font-medium text-muted-foreground">{t("destination")}</dt>
+          <dd data-testid="consent-redirect-host" className="break-all font-mono text-xs">
+            <bdi dir="ltr">{redirectDisplay(redirectUri)}</bdi>
+          </dd>
+        </div>
+      </dl>
 
-        <dl className="space-y-3 rounded-lg border bg-muted/40 p-4 text-sm">
-          <div className="space-y-1">
-            <dt className="text-xs font-medium text-muted-foreground">{t("clientName")}</dt>
-            <dd data-testid="consent-client-name" className="break-words font-medium">
-              <bdi dir="auto">{clientName}</bdi>
-            </dd>
-          </div>
-          <div className="space-y-1">
-            <dt className="text-xs font-medium text-muted-foreground">{t("destination")}</dt>
-            <dd data-testid="consent-redirect-host" className="break-all font-mono text-xs">
-              <bdi dir="ltr">{redirectDisplay(redirectUri)}</bdi>
-            </dd>
-          </div>
-        </dl>
+      <p
+        data-testid="consent-warning"
+        className="flex gap-2 text-pretty text-xs text-muted-foreground"
+      >
+        <TriangleAlert aria-hidden className="mt-px size-4 shrink-0 text-warning" />
+        <span>{t("warning")}</span>
+      </p>
 
-        <p
-          data-testid="consent-warning"
-          className="flex gap-2 text-pretty text-xs text-muted-foreground"
-        >
-          <TriangleAlert aria-hidden className="mt-px size-4 shrink-0 text-warning" />
-          <span>{t("warning")}</span>
-        </p>
-
-        <form action={action} method="post" className="flex justify-end gap-2">
-          <Button type="submit" name="decision" value="deny" variant="outline">
-            {t("deny")}
-          </Button>
-          <Button type="submit" name="decision" value="approve">
-            {t("approve")}
-          </Button>
-        </form>
-      </section>
-    </main>
+      <form action={action} method="post" className="flex flex-wrap justify-end gap-2">
+        <Button type="submit" name="decision" value="deny" variant="outline">
+          {t("deny")}
+        </Button>
+        <Button type="submit" name="decision" value="approve">
+          {t("approve")}
+        </Button>
+      </form>
+    </AuthFrame>
   );
 }

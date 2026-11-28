@@ -48,7 +48,7 @@ export function CredentialSettings({
   return (
     <SecurityPanel title={L.passwordTitle} embedded={embedded}>
       {status.hasPassword ? (
-        <form onSubmit={submit} className="space-y-4">
+        <form method="post" onSubmit={submit} className="space-y-4">
           <AuthField
             label={L.currentPassword}
             type="password"
@@ -133,7 +133,7 @@ export function EmailSettings({
   }
   return (
     <SecurityPanel title={L.emailTitle} description={L.emailChangeDescription} embedded={embedded}>
-      <form onSubmit={submit} className="space-y-4">
+      <form method="post" onSubmit={submit} className="space-y-4">
         <AuthField
           label={L.newEmail}
           type="email"

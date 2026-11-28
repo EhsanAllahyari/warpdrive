@@ -16,7 +16,7 @@ export default async function LeadsPage(): Promise<React.ReactNode> {
   const t = await getAppTranslations("leads");
   const ctx = await createContext();
   if (ctx.actor === null) {
-    return <main>{t("unauthorized")}</main>;
+    return <section>{t("unauthorized")}</section>;
   }
   const [baseCurrency, prefs, customFieldDefs] = await Promise.all([
     readBaseCurrency(),
@@ -41,7 +41,7 @@ export default async function LeadsPage(): Promise<React.ReactNode> {
       : null;
 
   return (
-    <main aria-label={t("leads")} className="h-full">
+    <div className="h-full">
       <LeadsInbox
         key={ctx.actor.id}
         preferenceActorId={ctx.actor.id}
@@ -51,6 +51,6 @@ export default async function LeadsPage(): Promise<React.ReactNode> {
         customFieldDefs={customFieldDefs}
         canImport={can(ctx.actor, "data.import")}
       />
-    </main>
+    </div>
   );
 }

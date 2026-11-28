@@ -24,6 +24,7 @@
     "create": "Neues Label erstellen"
   },
   "editHeading": "{label} bearbeiten",
+  "skipToContent": "Zum Hauptinhalt springen",
   "breadcrumb": "Navigationspfad",
   "drawer": {
     "org": "Details zur Organisation",

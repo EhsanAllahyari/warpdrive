@@ -45,7 +45,12 @@ it("locks the invited recipient and completes the Persian account setup", async 
       <InvitationScreen token="valid" />
     </LocaleProvider>,
   );
-  expect(await screen.findByDisplayValue("invited@example.com")).toHaveAttribute("readonly");
+  const recipient = await screen.findByText("invited@example.com");
+  expect(recipient.closest("dd")).not.toBeNull();
+  expect(recipient).toHaveAttribute("dir", "ltr");
+  expect(screen.queryByRole("textbox", { name: "نشانی ایمیل در دعوت‌نامه" })).toBeNull();
+  expect(screen.getByDisplayValue("invited@example.com")).toHaveAttribute("type", "hidden");
+  expect(screen.getByText(/پیوند تأیید را در صندوق ورودی/)).toBeVisible();
   fireEvent.change(screen.getByLabelText("گذرواژه جدید"), {
     target: { value: "a long private passphrase" },
   });
@@ -58,5 +63,5 @@ it("locks the invited recipient and completes the Persian account setup", async 
       expect.objectContaining({ email: "invited@example.com", name: "Ali" }),
     ),
   );
-  expect(replace).toHaveBeenCalledWith("/auth/verify-email");
+  expect(replace).toHaveBeenCalledWith("/auth/verify-email?returnTo=%2Fwelcome");
 });

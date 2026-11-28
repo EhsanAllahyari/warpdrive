@@ -87,7 +87,7 @@ async function signIn(page, email = "browser@example.invalid") {
 
 async function login(page, email) {
   await signIn(page, email);
-  await page.getByRole("main", { name: "Board CI Pipeline", exact: true }).waitFor();
+  await page.getByRole("region", { name: "Board CI Pipeline", exact: true }).waitFor();
 }
 
 function captureWorkflowStudio(page, name) {
@@ -202,7 +202,7 @@ try {
     await login(page);
     await page.goto(pipeline);
     await page
-      .getByRole("main", { name: "Board CI Pipeline", exact: true })
+      .getByRole("region", { name: "Board CI Pipeline", exact: true })
       .getByRole("status")
       .getByRole("button", { name: sales.deal_96653, exact: true })
       .click();

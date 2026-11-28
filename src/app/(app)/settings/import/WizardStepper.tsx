@@ -14,57 +14,53 @@ function stateFor(index: number, active: number): StepState {
   return "upcoming";
 }
 
-// The horizontal progress header for the import wizard (Upload -> Map columns -> Preview ->
-// Import). Completed steps show a check, the current step a filled numbered circle, upcoming
-// steps a muted outline. Mirrors Pipedrive's stepper so users always know where they are.
+// Keep the complete sequence visible at widths where Settings also owns a navigation rail.
 export function WizardStepper({ step }: { step: WizardStep }): React.ReactNode {
   const t = useAppTranslations("settings.importer");
   const format = useFormatters();
   const active = activeDisplayStep(step);
+
   return (
-    <ol className="flex items-center gap-1 text-sm">
-      {WIZARD_DISPLAY_STEPS.map((s, i) => {
-        const stepState = stateFor(i, active);
-        return (
-          <li
-            key={s.key}
-            data-state={stepState}
-            aria-current={stepState === "current" ? "step" : undefined}
-            className="flex items-center gap-1"
-          >
-            <div className="flex items-center gap-2">
+    <div className="@container">
+      <ol className="grid grid-cols-2 gap-2 text-sm @xl:grid-cols-4">
+        {WIZARD_DISPLAY_STEPS.map((item, index) => {
+          const state = stateFor(index, active);
+          return (
+            <li
+              key={item.key}
+              data-state={state}
+              aria-current={state === "current" ? "step" : undefined}
+              className={cn(
+                "flex min-w-0 items-center gap-2 rounded-md px-2.5 py-2",
+                state === "current" && "bg-accent",
+              )}
+            >
               <span
                 className={cn(
-                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
-                  stepState === "complete" && "bg-primary text-primary-foreground",
-                  stepState === "current" && "bg-primary text-primary-foreground",
-                  stepState === "upcoming" && "border border-border bg-card text-muted-foreground",
+                  "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                  state === "upcoming"
+                    ? "border border-border bg-card text-muted-foreground"
+                    : "bg-primary text-primary-foreground",
                 )}
               >
-                {stepState === "complete" ? (
-                  <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                {state === "complete" ? (
+                  <Check aria-hidden="true" className="size-3.5" />
                 ) : (
-                  format.number(i + 1)
+                  format.number(index + 1)
                 )}
               </span>
               <span
                 className={cn(
-                  "whitespace-nowrap font-medium",
-                  stepState === "upcoming" ? "text-muted-foreground" : "text-foreground",
+                  "font-medium leading-snug [overflow-wrap:anywhere]",
+                  state === "upcoming" ? "text-muted-foreground" : "text-foreground",
                 )}
               >
-                {t(s.labelKey)}
+                {t(item.labelKey)}
               </span>
-            </div>
-            {i < WIZARD_DISPLAY_STEPS.length - 1 && (
-              <span
-                aria-hidden
-                className={cn("mx-2 h-px w-8 sm:w-12", i < active ? "bg-primary" : "bg-border")}
-              />
-            )}
-          </li>
-        );
-      })}
-    </ol>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

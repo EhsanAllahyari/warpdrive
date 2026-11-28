@@ -26,7 +26,7 @@ if (
   throw Error("Realtime browser profile was not admitted");
 }
 const base = origin.origin;
-const wsUrl = "wss://" + origin.host + "/_ws";
+const wsUrl = `wss://${origin.host}/_ws`;
 const commands = [];
 let inputClosed = false;
 const input = createInterface({ input: process.stdin });
@@ -217,7 +217,7 @@ try {
               if (frame.kind === "auth_ok") connection.auth = true;
               if (
                 frame.kind === "subscribed" &&
-                frame.channel === "user:" + actor &&
+                frame.channel === `user:${actor}` &&
                 connection.auth
               ) {
                 connection.userAck = true;
@@ -225,13 +225,13 @@ try {
               }
               if (
                 frame.kind === "subscribed" &&
-                frame.channel === "pipeline:" + pipeline &&
+                frame.channel === `pipeline:${pipeline}` &&
                 connection.auth
               )
                 connection.pipelineAck = true;
               if (
                 frame.kind === "event" &&
-                frame.channel === "user:" + actor &&
+                frame.channel === `user:${actor}` &&
                 frame.event?.type === "notification"
               ) {
                 state.notificationFrames++;
@@ -291,16 +291,16 @@ try {
     }
   });
   stage = "native-login";
-  await page.goto(base + "/login", { waitUntil: "domcontentloaded" });
+  await page.goto(`${base}/login`, { waitUntil: "domcontentloaded" });
   await page.locator('input[name="email"]').fill(profile.email);
   await page.locator('input[name="password"]').fill(profile.password);
   await page.locator('button[type="submit"]').click();
   await page
-    .getByRole("main", { name: "Board " + profile.pipelineName, exact: true })
+    .getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true })
     .waitFor({ state: "visible", timeout: 30000 });
   fail(metrics.loginResponses > 0, "Native password login response was not observed");
   boardHandle = await page
-    .getByRole("main", { name: "Board " + profile.pipelineName, exact: true })
+    .getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true })
     .elementHandle();
   bellHandle = await page
     .getByRole("button", { name: "Notifications", exact: true })
@@ -438,7 +438,7 @@ try {
       "Separate native administrator password/TOTP UI and test-only fenced role mutations qualify synthetic read revocation, not installed SSO/MFA, recovery-code storage, administrator-management UI or installed monitoring acceptance.",
     ],
   };
-  writeFileSync(join(profile.outputDir, "browser.json"), JSON.stringify(result, null, 2) + "\n", {
+  writeFileSync(join(profile.outputDir, "browser.json"), `${JSON.stringify(result, null, 2)}\n`, {
     mode: 0o600,
   });
   emit("complete", {
@@ -454,7 +454,7 @@ try {
 } catch {
   writeFileSync(
     join(profile.outputDir, "browser.json"),
-    JSON.stringify(
+    `${JSON.stringify(
       {
         schemaVersion: 1,
         success: false,
@@ -465,7 +465,7 @@ try {
       },
       null,
       2,
-    ) + "\n",
+    )}\n`,
     { mode: 0o600 },
   );
   console.error(JSON.stringify({ event: "browser.realtime.failed", stage }));

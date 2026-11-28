@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/Button";
 import { useLocale } from "@/features/i18n/LocaleProvider";
+import { useHydrated } from "@/lib/useHydrated";
 import { authScreensMessagesForLocale } from "../authScreensMessages";
 import { authClient } from "../better/client";
 import { AuthField } from "./AuthField";
@@ -117,6 +118,7 @@ export function MfaPanel({
   const [qr, setQr] = useState<string | null>(null);
   const [showCodes, setShowCodes] = useState(false);
   const task = useAuthAction();
+  const hydrated = useHydrated();
   async function enroll() {
     await task.run(async () => {
       const result = await authClient.twoFactor.enable(hasPassword ? { password } : {});
@@ -177,7 +179,7 @@ export function MfaPanel({
       ) : (
         <>
           {enrollment && <EnrollmentInstructions qr={qr} uri={enrollment.totpURI} L={L} />}
-          <form className="space-y-4" onSubmit={verify}>
+          <form method="post" className="space-y-4" onSubmit={verify}>
             <AuthField
               label={recovery ? L.recoveryCode : L.authenticatorCode}
               code={recovery ? "recovery" : "authenticator"}
@@ -187,7 +189,7 @@ export function MfaPanel({
               onChange={(e) => setCode(e.target.value)}
               disabled={task.busy}
             />
-            <Button type="submit" disabled={task.busy}>
+            <Button type="submit" className="w-full" disabled={!hydrated || task.busy}>
               {task.busy ? L.working : L.verifyCode}
             </Button>
           </form>

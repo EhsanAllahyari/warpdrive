@@ -23,7 +23,7 @@ function HeadingSkeleton({ action = true }: { action?: boolean }): React.ReactNo
 }
 
 // A block of table-like rows for list pages (people, orgs, leads, activities, pipeline list).
-function RowsSkeleton({ rows = 8 }: { rows?: number }): React.ReactNode {
+export function RowsSkeleton({ rows = 8 }: { rows?: number }): React.ReactNode {
   return (
     <div className="flex flex-col gap-2">
       {Array.from({ length: rows }, (_, i) => (
@@ -54,17 +54,17 @@ export function ListSectionSkeleton(): React.ReactNode {
 export function ListPageSkeleton(): React.ReactNode {
   const t = useAppTranslations("shell.loading");
   return (
-    <main className="flex flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
+    <section className="flex flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
       <HeadingSkeleton />
       <ListSectionSkeleton />
-    </main>
+    </section>
   );
 }
 
 export function BoardSkeleton(): React.ReactNode {
   const t = useAppTranslations("shell.loading");
   return (
-    <main className="flex flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
+    <section className="flex flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
       <HeadingSkeleton />
       <div className="flex gap-3 overflow-hidden">
         {Array.from({ length: 5 }, (_, col) => (
@@ -78,14 +78,14 @@ export function BoardSkeleton(): React.ReactNode {
           </div>
         ))}
       </div>
-    </main>
+    </section>
   );
 }
 
 export function DetailPageSkeleton(): React.ReactNode {
   const t = useAppTranslations("shell.loading");
   return (
-    <main className="flex flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
+    <section className="flex flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
       <HeadingSkeleton />
       <div className="flex flex-col gap-4 lg:flex-row">
         {/* Left sidebar (record fields / firmographics). */}
@@ -99,7 +99,7 @@ export function DetailPageSkeleton(): React.ReactNode {
           <RowsSkeleton rows={6} />
         </div>
       </div>
-    </main>
+    </section>
   );
 }
 
@@ -134,7 +134,7 @@ export function DetailDrawerSkeleton({
 export function InboxSkeleton(): React.ReactNode {
   const t = useAppTranslations("shell.loading");
   return (
-    <main className="flex h-full flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
+    <section className="flex h-full flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
       <HeadingSkeleton action={false} />
       <div className="flex flex-1 gap-4">
         {/* Thread list column. */}
@@ -146,7 +146,7 @@ export function InboxSkeleton(): React.ReactNode {
           <Skeleton className="h-full min-h-64 w-full" />
         </div>
       </div>
-    </main>
+    </section>
   );
 }
 
@@ -255,9 +255,9 @@ export function DashboardSkeleton({ label }: { label?: string } = {}): React.Rea
     );
   }
   return (
-    <main className="flex flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
+    <section className="flex flex-col gap-4" aria-busy="true" aria-label={t("generic")}>
       <HeadingSkeleton action={false} />
       {placeholders}
-    </main>
+    </section>
   );
 }

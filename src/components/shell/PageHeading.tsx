@@ -10,9 +10,7 @@ export interface Crumb {
   href?: string;
 }
 
-// Shared page heading: a Pipedrive-style breadcrumb over a 25px page title. Centralizing the title
-// size + breadcrumb here stops the per-page drift (bare 18-20px titles, no breadcrumb) the parity
-// specs flagged across settings, contacts, leads, and inbox.
+// The title and its actions wrap against the content width, including inside settings and drawers.
 export function PageHeading({
   title,
   crumbs,
@@ -43,7 +41,10 @@ export function PageHeading({
                     </span>
                   ) : null}
                   {crumb.href !== undefined && !isLast ? (
-                    <Link href={crumb.href} className="hover:text-foreground">
+                    <Link
+                      href={crumb.href}
+                      className="rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
                       <bdi dir="auto">{crumb.label}</bdi>
                     </Link>
                   ) : (
@@ -57,16 +58,17 @@ export function PageHeading({
           </ol>
         </nav>
       ) : null}
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
-        {/* Inter is a vendored variable font, so the 450 weight (lighter than semibold) resolves. */}
-        <h1 className="min-w-0 max-w-full hyphens-auto text-display font-[450] leading-tight tracking-tight [overflow-wrap:anywhere]">
-          <bdi dir="auto">{title}</bdi>
-        </h1>
-        {actions}
+      <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <h1 className="max-w-full hyphens-auto text-display font-[450] leading-tight tracking-tight [overflow-wrap:anywhere]">
+            <bdi dir="auto">{title}</bdi>
+          </h1>
+          {description !== undefined ? (
+            <p className="mt-1 max-w-prose text-sm text-muted-foreground">{description}</p>
+          ) : null}
+        </div>
+        {actions !== undefined && <div className="min-w-0 max-w-full">{actions}</div>}
       </div>
-      {description !== undefined ? (
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      ) : null}
     </div>
   );
 }

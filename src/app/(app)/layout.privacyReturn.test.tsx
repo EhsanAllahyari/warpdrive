@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isValidElement } from "react";
 import { afterEach, beforeEach, expect, type MockInstance, test, vi } from "vitest";
 import { WorkspaceShellProvider } from "@/components/shell/WorkspaceShellProvider";
+import { WORKSPACE_RETURN_PATH_HEADER } from "@/features/auth/loginReturn";
 import { CurrencyProvider } from "@/features/currencies/CurrencyProvider";
 import { NativeActorProvider } from "@/features/identity/NativeActorProvider";
 import { PRIVACY_CASE_PATH_HEADER } from "@/features/privacy/requestPath";
@@ -127,6 +128,31 @@ test.each([
     await expectDestination(target);
   },
 );
+
+test.each([
+  [false, "/login"],
+  [true, "/auth/continue"],
+] as const)(
+  "restores a normal workspace deep link after sign-in when pending session is %s",
+  async (pending, target) => {
+    mocks.context.mockResolvedValueOnce({
+      actor: null,
+      session: null,
+      pendingAuthentication: pending,
+    });
+    fromRequest("/workflows/requests?secret=not-forwarded");
+    await expectDestination(`${target}?returnTo=%2Fworkflows%2Frequests`);
+  },
+);
+
+test.each([
+  "//other.example/settings/profile",
+  "/settings/%2e%2e/auth/mfa",
+  "/settings/privacy/requests/not-an-id",
+])("rejects unsafe workspace destination metadata %#", async (path) => {
+  mocks.requestHeaders.set(WORKSPACE_RETURN_PATH_HEADER, path);
+  await expectDestination("/login");
+});
 
 test.each([
   `https://evil.example.test${CASE_PATH}`,

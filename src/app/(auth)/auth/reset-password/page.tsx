@@ -8,7 +8,11 @@ export default async function AuthPage({
 }) {
   const query = await searchParams;
   return (
-    <PasswordFlow mode="reset" token={typeof query?.token === "string" ? query.token : undefined} />
+    <PasswordFlow
+      mode="reset"
+      token={typeof query?.token === "string" ? query.token : undefined}
+      returnTo={typeof query?.returnTo === "string" ? query.returnTo : undefined}
+    />
   );
 }
 

@@ -22,17 +22,17 @@ export default async function EditPipelinePage({
   const origin = (await searchParams)?.from;
   const ctx = await createContext();
   if (ctx.actor === null) {
-    return <main>{translateSales("unauthorized_d089c")}</main>;
+    return <section>{translateSales("unauthorized_d089c")}</section>;
   }
   const caller = createCaller(ctx);
   const pipeline = await caller.pipeline.byId(id);
   if (pipeline === null) {
-    return <main>{translateSales("pipeline_not_found_a9a42")}</main>;
+    return <section>{translateSales("pipeline_not_found_a9a42")}</section>;
   }
   const counts = await caller.pipeline.stageDealCounts(id);
 
   return (
-    <main
+    <section
       aria-label={translateSales("edit_pipeline_arg0_2a596", { arg0: pipeline.name })}
       className="h-full"
     >
@@ -54,7 +54,7 @@ export default async function EditPipelinePage({
           closedDealCount: counts[s.id]?.closed ?? 0,
         }))}
       />
-    </main>
+    </section>
   );
 }
 

@@ -8,7 +8,7 @@ import { authScreensMessagesForLocale } from "../authScreensMessages";
 import type { AuthProviders } from "../better/contracts";
 import { AssistedRecovery } from "./AssistedRecovery";
 import { AuthFrame } from "./AuthFrame";
-import { safeAuthDestination } from "./authUiModel";
+import { authReturnQuery } from "./authUiModel";
 import { useAuthProviders } from "./useAccountStatus";
 
 export function SignInHelpScreen({
@@ -20,8 +20,7 @@ export function SignInHelpScreen({
 }) {
   const L = authScreensMessagesForLocale(useLocale()).flow;
   const { config, error, retry } = useAuthProviders(initial);
-  const destination =
-    returnTo === undefined ? "" : `?returnTo=${encodeURIComponent(safeAuthDestination(returnTo))}`;
+  const destination = authReturnQuery(returnTo);
   return (
     <AuthFrame title={L.signInHelpTitle} description={L.signInHelpDescription}>
       {error && (
@@ -49,7 +48,7 @@ export function SignInHelpScreen({
             </div>
           </div>
           <a
-            href="/auth/forgot-password"
+            href={`/auth/forgot-password${destination}`}
             className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full")}
           >
             {L.resetTitle}

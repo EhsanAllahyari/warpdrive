@@ -771,7 +771,7 @@ export async function qualifyOperations({
     await recovery.getByRole("button", { name: "Continue", exact: true }).click();
     progress("operations-admin-workspace-ready");
     await maintenance
-      .getByRole("main", { name: `Board ${profile.pipelineName}`, exact: true })
+      .getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true })
       .waitFor({ state: "visible", timeout: 30000 });
     fail(nativeLogin, "Native administrator login response was not observed");
     progress("operations-maintenance-document");

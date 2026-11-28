@@ -27,7 +27,7 @@ export function AssistedRecovery() {
     <section className="space-y-4 border-t pt-4">
       <h2 className="text-sm font-semibold">{L.assistedRecoveryTitle}</h2>
       <p className="text-sm text-muted-foreground">{L.assistedRecoveryDescription}</p>
-      <form onSubmit={submit} className="space-y-3">
+      <form method="post" onSubmit={submit} className="space-y-3">
         <AuthField
           label={L.email}
           type="email"

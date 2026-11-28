@@ -30,15 +30,19 @@ export default function AppSegmentError({ error, reset }: AppSegmentErrorProps):
   }, [error]);
 
   return (
-    <div className="flex min-h-96 flex-col items-center justify-center gap-3 text-center">
-      <h1 className="text-lg font-semibold">{t("boundaryTitle")}</h1>
-      <p className="max-w-md text-sm text-muted-foreground">{t("boundaryBody")}</p>
+    <div className="flex min-h-[min(24rem,70dvh)] flex-col items-center justify-center gap-3 px-4 py-8 text-center">
+      <h1 className="text-display font-[450] leading-tight tracking-tight">{t("boundaryTitle")}</h1>
+      <p className="max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground">
+        {t("boundaryBody")}
+      </p>
       {error.digest !== undefined && error.digest !== "" ? (
         <p data-testid="error-digest" className="font-mono text-xs text-muted-foreground">
           {t("referenceLabel")} <bdi dir="ltr">{error.digest}</bdi>
         </p>
       ) : null}
-      <Button onClick={reset}>{t("retry")}</Button>
+      <Button className="mt-1 min-h-11" onClick={reset}>
+        {t("retry")}
+      </Button>
     </div>
   );
 }

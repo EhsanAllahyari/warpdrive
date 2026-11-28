@@ -49,7 +49,7 @@ afterEach(() => {
 function mockDesktopBreakpoint() {
   let matches = false;
   const listeners = new Set<() => void>();
-  const query = "(min-width: 48rem)";
+  const query = "(min-width: 64rem)";
   const media = {
     media: query,
     get matches() {
@@ -177,7 +177,7 @@ describe("settings navigation journey", () => {
     const breakpoint = mockDesktopBreakpoint();
     const user = userEvent.setup();
     const { unmount } = render(<SettingsNav isAdmin={false} canManageCompany canImport={false} />);
-    expect(breakpoint.matchMedia).toHaveBeenCalledWith("(min-width: 48rem)");
+    expect(breakpoint.matchMedia).toHaveBeenCalledWith("(min-width: 64rem)");
     const desktopActive = screen.getByRole("link", { name: "Users" });
     const trigger = screen.getByRole("button", { name: "Settings category: Users" });
     await user.click(trigger);

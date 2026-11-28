@@ -1,9 +1,7 @@
 import type React from "react";
 import { cn } from "@/lib/utils";
 
-// One empty state for the whole app, composed like the app's not-found page: centred, quiet,
-// one sentence that says what this surface holds, and the action it just described.
-// `action` is optional because some surfaces (a quota the viewer cannot set) have no honest one.
+// Announce the result without putting an interactive action inside the live region.
 export function EmptyState({
   title,
   body,
@@ -17,14 +15,15 @@ export function EmptyState({
 }): React.ReactNode {
   return (
     <div
-      role="status"
       className={cn(
-        "flex flex-col items-center justify-center gap-3 px-6 py-14 text-center",
+        "flex flex-col items-center justify-center gap-4 px-4 py-10 text-center sm:px-6 sm:py-14",
         className,
       )}
     >
-      <p className="text-base font-semibold text-foreground">{title}</p>
-      <p className="max-w-md text-sm text-muted-foreground">{body}</p>
+      <div role="status" className="max-w-sm space-y-1.5">
+        <p className="text-balance text-base font-semibold text-foreground">{title}</p>
+        <p className="text-pretty text-sm leading-relaxed text-muted-foreground">{body}</p>
+      </div>
       {action}
     </div>
   );

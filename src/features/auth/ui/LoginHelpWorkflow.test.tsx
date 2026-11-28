@@ -53,14 +53,17 @@ async function attemptPassword(L: ReturnType<typeof showLogin>) {
 }
 
 describe.each(["fa", "de", "en"] as const)("%s login help", (locale) => {
-  it("starts with one help link and groups password and passkey actions together", () => {
+  it("exposes password recovery without losing the destination and groups sign-in actions", () => {
     const L = showLogin(locale);
     const help = screen.getByRole("link", { name: helpLabels[locale] });
     expect(help).toHaveAttribute(
       "href",
       "/auth/help?returnTo=%2Factivities%2Fcalendar%3Fview%3Dmonth",
     );
-    expect(screen.queryByRole("link", { name: L.forgotPassword })).toBeNull();
+    expect(screen.getByRole("link", { name: L.forgotPassword })).toHaveAttribute(
+      "href",
+      "/auth/forgot-password?returnTo=%2Factivities%2Fcalendar%3Fview%3Dmonth",
+    );
     expect(screen.queryByRole("link", { name: L.accountRecovery })).toBeNull();
     expect(screen.queryByRole("link", { name: L.resetTitle })).toBeNull();
     const actions = screen.getByRole("group");
@@ -75,7 +78,7 @@ describe.each(["fa", "de", "en"] as const)("%s login help", (locale) => {
     );
   });
 
-  it("offers a reset only after the second rejected password and resets the hint for another email", async () => {
+  it("adds recovery guidance after the second rejected password and clears it for another email", async () => {
     emailSignIn.mockResolvedValue(invalidPassword);
     const L = showLogin(locale);
     fillCredentials(L);
@@ -84,7 +87,7 @@ describe.each(["fa", "de", "en"] as const)("%s login help", (locale) => {
     await attemptPassword(L);
     expect(screen.getByRole("link", { name: L.resetTitle })).toHaveAttribute(
       "href",
-      "/auth/forgot-password",
+      "/auth/forgot-password?returnTo=%2Factivities%2Fcalendar%3Fview%3Dmonth",
     );
     expect(screen.getByRole("status")).toHaveTextContent(/\S/);
     expect(screen.getByRole("link", { name: helpLabels[locale] })).toBeInTheDocument();

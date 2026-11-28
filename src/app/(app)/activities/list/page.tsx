@@ -20,11 +20,11 @@ export default async function ActivityListPage(): Promise<React.ReactNode> {
     redirect("/login");
   }
   return (
-    <main aria-label={S.activities} className="h-full">
+    <section aria-label={S.activities} className="h-full">
       <ActivitiesTable
         currentUserId={ctx.actor.id}
         queueEnabled={env.SALES_NEXT_ACTION_QUEUE_ENABLED}
       />
-    </main>
+    </section>
   );
 }

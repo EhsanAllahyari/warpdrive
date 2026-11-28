@@ -379,7 +379,7 @@ try {
   await page.locator('input[name="email"]').fill(profile.email);
   await page.locator('input[name="password"]').fill(profile.password);
   await page.locator('button[type="submit"]').click();
-  const board = page.getByRole("main", { name: `Board ${profile.pipelineName}`, exact: true });
+  const board = page.getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true });
   await board.waitFor({ state: "visible" });
   await until(async () => (await topBarGap(page)) === `${profile.topBarGaps[0]}px`, 10000);
   const draftSubject = `${profile.activitySubject} draft`;
@@ -407,7 +407,7 @@ try {
   const actionDocument = await actionPage.goto(oldUrl, { waitUntil: "domcontentloaded" });
   requireProof(actionDocument?.headers()[GENERATION] === `wd-${profile.previousRevision}`);
   await actionPage
-    .getByRole("main", { name: `Board ${profile.pipelineName}`, exact: true })
+    .getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true })
     .waitFor({ state: "visible" });
   const actionDraft = await openDraft(actionPage, profile.activitySubject);
   await until(async () => {
@@ -439,7 +439,7 @@ try {
       const htmlTag = /<html(?:\s[^>]*)?>/iu.exec(await response.text())?.[0];
       requireProof(/\sdata-dpl-id="(wd-[a-f0-9]{40})"/u.exec(htmlTag ?? "")?.[1] === generation);
       await fresh
-        .getByRole("main", { name: `Board ${profile.pipelineName}`, exact: true })
+        .getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true })
         .waitFor({ state: "visible" });
       const gap = profile.topBarGaps[revision === profile.previousRevision ? 0 : 1];
       await until(async () => (await topBarGap(fresh)) === `${gap}px`, 10000);

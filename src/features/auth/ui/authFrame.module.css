@@ -1,0 +1,151 @@
+.frame {
+  display: grid;
+  min-block-size: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  background: hsl(var(--background));
+}
+
+.brandPanel {
+  display: none;
+}
+
+.content {
+  inline-size: min(100%, 29rem);
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: clamp(1.125rem, 5vw, 3rem);
+  padding-block: clamp(2rem, 6vh, 4.5rem);
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: clamp(2rem, 6vh, 3.75rem);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.mark {
+  display: inline-flex;
+  inline-size: 1.375rem;
+  block-size: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18rem;
+  transform: skewX(-12deg);
+  color: var(--action);
+}
+
+.mark i {
+  inline-size: 0.21rem;
+  block-size: 0.8rem;
+  border-radius: 0.0625rem;
+  background: currentColor;
+}
+
+.mark i:nth-child(2) {
+  block-size: 1.125rem;
+}
+
+.mark i:nth-child(3) {
+  block-size: 0.95rem;
+}
+
+.heading {
+  display: grid;
+  gap: 0.625rem;
+  margin-block-end: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+
+.body input:not([type="checkbox"], [type="radio"]) {
+  min-block-size: 2.75rem;
+}
+
+.body button[type="submit"] {
+  min-block-size: 2.75rem;
+}
+
+.frameInvitation {
+  align-items: start;
+}
+
+.frameInvitation .content {
+  padding-block: clamp(1.5rem, 4vh, 2.5rem);
+}
+
+.frameInvitation .masthead {
+  margin-block-end: clamp(1.5rem, 4.5vw, 2.5rem);
+}
+
+.frameInvitation .heading {
+  margin-block-end: 1.25rem;
+}
+
+@media (min-width: 60rem) {
+  .frame {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  }
+
+  .frameInvitation {
+    align-items: center;
+  }
+
+  .brandPanel {
+    position: relative;
+    display: grid;
+    align-self: stretch;
+    place-items: center;
+    overflow: clip;
+    border-inline-end: 1px solid hsl(var(--border));
+    background: linear-gradient(145deg, hsl(var(--muted)), hsl(var(--background)));
+  }
+
+  .brandArtwork {
+    display: flex;
+    inline-size: 77%;
+    block-size: clamp(12rem, 40vh, 27rem);
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.8rem, 3vw, 2.75rem);
+    transform: skewX(-12deg);
+  }
+
+  .brandArtwork i {
+    flex: 0 1 clamp(2rem, 6vw, 5.75rem);
+    block-size: 65%;
+    border: 1px solid color-mix(in oklch, var(--action) 29%, hsl(var(--border)));
+    border-radius: 1rem;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--action) 14%, hsl(var(--background))),
+      color-mix(in oklch, var(--action) 4%, hsl(var(--background)))
+    );
+  }
+
+  .brandArtwork i:nth-child(2) {
+    block-size: 100%;
+  }
+
+  .brandArtwork i:nth-child(3) {
+    block-size: 80%;
+  }
+}

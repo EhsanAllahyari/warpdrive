@@ -40,6 +40,7 @@ it("prioritizes the previous available method without automatically starting aut
   expect(primary.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByText("Last used")).toBeInTheDocument();
   expect(signInEmail).not.toHaveBeenCalled();
+  expect(password.closest("form")).toHaveAttribute("method", "post");
   expect(screen.getByLabelText("Password")).toBeEnabled();
 });
 

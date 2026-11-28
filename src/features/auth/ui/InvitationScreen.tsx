@@ -10,14 +10,22 @@ import {
 } from "@/features/i18n/LocaleProvider";
 import { authScreensMessagesForLocale } from "../authScreensMessages";
 import { authClient } from "../better/client";
+import type { AuthProviders } from "../better/contracts";
+import { WORKSPACE_WELCOME_PATH } from "../loginReturn";
 import { AuthField } from "./AuthField";
 import { AuthFrame } from "./AuthFrame";
-import { authErrorMessage, formatAuthDate } from "./authUiModel";
+import { authErrorMessage, authReturnQuery, formatAuthDate } from "./authUiModel";
 import { useAuthProviders } from "./useAccountStatus";
 import { AuthFeedback, useAuthAction } from "./useAuthAction";
 import { invitationSchema, workflowRequest } from "./workflowRequest";
 
-export function InvitationScreen({ token }: { token: string }) {
+export function InvitationScreen({
+  token,
+  config: initial,
+}: {
+  token: string;
+  config?: AuthProviders;
+}) {
   const locale = useLocale();
   const t = useAppTranslations("authScreens");
   const preferences = useLocalePreferences();
@@ -31,7 +39,8 @@ export function InvitationScreen({ token }: { token: string }) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const { config } = useAuthProviders();
+  const { config, error: providerError, retry } = useAuthProviders(initial);
+  const destination = authReturnQuery(WORKSPACE_WELCOME_PATH);
   useEffect(() => {
     if (token.length === 0) return;
     const c = new AbortController();
@@ -62,33 +71,69 @@ export function InvitationScreen({ token }: { token: string }) {
           email: invitation.email,
           name: name.trim(),
           password,
-          callbackURL: "/auth/continue",
+          callbackURL: `/auth/continue${destination}`,
         }),
-      () => router.replace("/auth/verify-email"),
+      () => router.replace(`/auth/verify-email${destination}`),
     );
   }
   return (
-    <AuthFrame title={L.inviteTitle} description={L.inviteDescription}>
+    <AuthFrame title={L.inviteTitle} variant="invitation">
       {error !== null && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      {invitation === null && error === null && <p role="status">{L.working}</p>}
+      {invitation === null && error === null && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {L.checkingInvitation}
+        </p>
+      )}
       {invitation && (
         <>
-          <AuthField label={L.email} type="email" value={invitation.email} readOnly />
-          <p className="text-xs text-muted-foreground">
-            {L.invitationExpires}:{" "}
-            <time dateTime={invitation.expiresAt}>
-              {formatAuthDate(invitation.expiresAt, preferences)}
-            </time>
-          </p>
+          <div className="min-w-0 border-s-2 border-action ps-3">
+            <dl>
+              <dt className="text-xs font-medium text-muted-foreground">{L.invitedEmail}</dt>
+              <dd className="mt-0.5 text-base font-semibold leading-snug">
+                <bdi dir="ltr" className="[overflow-wrap:anywhere]">
+                  {invitation.email}
+                </bdi>
+              </dd>
+            </dl>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {L.invitationExpires}{" "}
+              <time dateTime={invitation.expiresAt}>
+                {formatAuthDate(invitation.expiresAt, preferences)}
+              </time>
+            </p>
+          </div>
+          {providerError && (
+            <div className="space-y-2">
+              <p role="alert" className="text-sm text-destructive">
+                {L.networkError}
+              </p>
+              <Button variant="outline" onClick={retry}>
+                {L.retry}
+              </Button>
+            </div>
+          )}
+          {config === null && !providerError && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {L.working}
+            </p>
+          )}
+          {config !== null && !config.emailPassword && config.providers.length === 0 && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {L.providerUnavailable}
+            </p>
+          )}
           {config?.emailPassword === true && (
-            <form onSubmit={submit} className="space-y-4">
+            <form method="post" onSubmit={submit} aria-busy={task.busy} className="space-y-4">
+              <input type="hidden" name="email" autoComplete="username" value={invitation.email} />
               <AuthField
                 label={L.name}
                 autoComplete="name"
+                name="name"
+                disabled={task.busy}
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -98,7 +143,10 @@ export function InvitationScreen({ token }: { token: string }) {
                 type="password"
                 autoComplete="new-password"
                 help={L.passwordHelp}
+                name="password"
                 minLength={12}
+                maxLength={128}
+                disabled={task.busy}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -109,38 +157,51 @@ export function InvitationScreen({ token }: { token: string }) {
                 autoComplete="new-password"
                 minLength={12}
                 required
+                maxLength={128}
+                disabled={task.busy}
                 value={confirmation}
                 onChange={(e) => setConfirmation(e.target.value)}
               />
-              <Button type="submit" disabled={task.busy}>
-                {task.busy ? L.working : L.createAccount}
-              </Button>
+              <AuthFeedback error={task.error} notice={task.notice} />
+              <div className="space-y-2">
+                <Button type="submit" className="w-full" disabled={task.busy}>
+                  {task.busy ? L.working : L.createAccount}
+                </Button>
+                <p className="text-pretty text-center text-xs leading-relaxed text-muted-foreground">
+                  {L.inviteVerificationNext}
+                </p>
+              </div>
             </form>
           )}
-          <div className="space-y-2">
-            {config?.providers.map((provider) => (
-              <Button
-                key={provider.id}
-                className="w-full"
-                variant="outline"
-                disabled={task.busy}
-                onClick={() =>
-                  void task.run(() =>
-                    authClient.signIn.social({
-                      provider: provider.id,
-                      callbackURL: "/auth/continue",
-                    }),
-                  )
-                }
-              >
-                {t("flow.signInWithProvider", { provider: provider.name })}
-              </Button>
-            ))}
-          </div>
+          {config !== null && config.providers.length > 0 && (
+            <div className="space-y-2">
+              {config.providers.map((provider) => (
+                <Button
+                  key={provider.id}
+                  className="w-full"
+                  variant="outline"
+                  disabled={task.busy}
+                  onClick={() =>
+                    void task.run(() =>
+                      authClient.signIn.social({
+                        provider: provider.id,
+                        callbackURL: `/auth/continue${destination}`,
+                      }),
+                    )
+                  }
+                >
+                  {t("flow.signInWithProvider", { provider: provider.name })}
+                </Button>
+              ))}
+            </div>
+          )}
         </>
       )}
-      <AuthFeedback error={task.error} notice={task.notice} />
-      <a href="/login" className="text-sm text-action hover:underline">
+      {config?.emailPassword !== true && <AuthFeedback error={task.error} notice={task.notice} />}
+      <a
+        href="/login"
+        className="inline-flex min-h-11 items-center self-start text-sm text-action underline-offset-4 hover:underline"
+      >
         {L.backToLogin}
       </a>
     </AuthFrame>

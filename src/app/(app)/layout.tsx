@@ -10,7 +10,12 @@ import { WorkspaceShellProvider } from "@/components/shell/WorkspaceShellProvide
 import { NAV_PREF_COOKIE } from "@/constants/cookies";
 import { CSRF_COOKIE } from "@/contracts/auth";
 import { FollowUpPromptProvider } from "@/features/activities/followUpAfterDone";
+import {
+  WORKSPACE_RETURN_PATH_HEADER,
+  workspaceLoginReturnPath,
+} from "@/features/auth/loginReturn";
 import { CurrencyProvider } from "@/features/currencies/CurrencyProvider";
+import { getAppTranslations } from "@/features/i18n/server";
 import { InterfacePrefsProvider } from "@/features/identity/InterfacePrefsProvider";
 import { interfacePrefsFromUi } from "@/features/identity/interfacePrefs";
 import { NativeActorProvider } from "@/features/identity/NativeActorProvider";
@@ -28,7 +33,9 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   if (ctx.actor === null) {
     const requestHeaders = await headers();
     const target = ctx.pendingAuthentication ? "/auth/continue" : "/login";
-    const returnPath = privacyCaseReturnPath(requestHeaders.get(PRIVACY_CASE_PATH_HEADER));
+    const returnPath =
+      privacyCaseReturnPath(requestHeaders.get(PRIVACY_CASE_PATH_HEADER)) ??
+      workspaceLoginReturnPath(requestHeaders.get(WORKSPACE_RETURN_PATH_HEADER));
     redirect(returnPath === null ? target : `${target}?returnTo=${encodeURIComponent(returnPath)}`);
   }
   const jar = await cookies();
@@ -40,7 +47,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   // user row), so the shell no longer re-reads that row per authenticated page. Only the per-user
   // interface preferences remain; default comfortable when no row exists (DealCard/Board read the
   // density via the data-density attribute).
-  const { shell } = await getBootstrap();
+  const [{ shell }, t] = await Promise.all([getBootstrap(), getAppTranslations("utilities")]);
   if (shell === null) redirect("/login");
   const { prefs, baseCurrency, brand, navigation, projects } = shell;
   return (
@@ -81,6 +88,12 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
                   data-density={prefs.density}
                   className="flex h-dvh min-h-0 flex-col overflow-hidden"
                 >
+                  <a
+                    href="#workspace-content"
+                    className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-background focus:px-4 focus:py-3 focus:text-foreground focus:shadow-lg focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+                  >
+                    {t("skipToContent")}
+                  </a>
                   <CsrfRefresher hasCsrf={hasCsrf} />
                   {ctx.actor.type === "admin" && <VersionBanner />}
                   <ReconnectBanner />
@@ -96,10 +109,11 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
                         showOperations={ctx.actor.type === "admin"}
                       />
                       <main
+                        id="workspace-content"
                         data-app-content
                         // biome-ignore lint/a11y/noNoninteractiveTabindex: the content scroll owner needs keyboard scrolling
                         tabIndex={0}
-                        className="relative min-h-0 min-w-0 flex-1 overflow-auto overscroll-y-contain bg-muted/70 p-6 has-[>[data-inbox-workspace]]:bg-background has-[>[data-inbox-workspace]]:p-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                        className="relative min-h-0 min-w-0 flex-1 overflow-auto overscroll-y-contain bg-muted/70 p-3 sm:p-5 lg:p-6 has-[>[data-inbox-workspace]]:bg-background has-[>[data-inbox-workspace]]:p-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       >
                         {children}
                       </main>

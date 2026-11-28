@@ -75,7 +75,7 @@ describe("POST-only current-device logout", () => {
       signal(),
     );
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(`${origin}/login`);
+    expect(response.headers.get("location")).toBe(`${origin}/login?signedOut=1`);
     const rows = await h.db.select().from(sessions).where(eq(sessions.userId, userId));
     expect(rows.filter((row) => row.revokedAt !== null)).toHaveLength(1);
     expect(await resolveWorkflowSession(h.db, oldHeaders, signal())).toBeNull();
@@ -91,6 +91,25 @@ describe("POST-only current-device logout", () => {
         expect.stringContaining("wd_csrf=;"),
       ]),
     );
+    current.apply(response);
+    expect(current.headers().get("cookie")).not.toContain("wd_sid=");
+  });
+
+  test("the account menu receives an empty, non-cacheable response after session revocation", async () => {
+    const {
+      devices: [current],
+      csrf,
+    } = await setup();
+    const headers = current.headers();
+    const response = await logoutCurrentRequest(
+      h.db,
+      request(headers.get("cookie") ?? "", csrf, { accept: "application/json" }),
+      signal(),
+    );
+    expect(response.status).toBe(204);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.text()).toBe("");
+    expect(await resolveWorkflowSession(h.db, headers, signal())).toBeNull();
     current.apply(response);
     expect(current.headers().get("cookie")).not.toContain("wd_sid=");
   });

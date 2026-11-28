@@ -41,6 +41,12 @@ export function safeAuthDestination(value: string | null | undefined): string {
   return `${path.pathname}${path.search}`;
 }
 
+export function authReturnQuery(returnTo?: string): string {
+  return returnTo === undefined
+    ? ""
+    : `?returnTo=${encodeURIComponent(safeAuthDestination(returnTo))}`;
+}
+
 function errorCode(error: unknown): string {
   if (typeof error === "string") return error;
   if (

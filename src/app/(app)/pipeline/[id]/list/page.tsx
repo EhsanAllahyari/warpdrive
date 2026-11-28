@@ -46,10 +46,10 @@ export default async function PipelineListPage({
   const { id } = await params;
   const loaded = await load();
   if (loaded.kind === "unauth") {
-    return <main>{translateSales("unauthorized_d089c")}</main>;
+    return <section>{translateSales("unauthorized_d089c")}</section>;
   }
   const { ctx, pipelines } = loaded;
-  if (ctx.actor === null) return <main>{translateSales("unauthorized_d089c")}</main>;
+  if (ctx.actor === null) return <section>{translateSales("unauthorized_d089c")}</section>;
 
   // A nonexistent (or hidden) pipeline 404s like the entity detail routes, not a 200 soft-404.
   const pipeline = resolveVisiblePipeline(pipelines, id);
@@ -67,10 +67,13 @@ export default async function PipelineListPage({
   }));
 
   return (
-    <main
+    <section
       aria-label={translateSales("deals_arg0_2a124", { arg0: pipeline.name })}
       className="h-full"
     >
+      <h1 className="sr-only">
+        <bdi dir="auto">{pipeline.name}</bdi>
+      </h1>
       <DealListClient
         variant="list"
         initial={{
@@ -90,6 +93,6 @@ export default async function PipelineListPage({
           unfilteredTotal,
         }}
       />
-    </main>
+    </section>
   );
 }

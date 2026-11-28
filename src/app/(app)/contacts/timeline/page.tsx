@@ -20,7 +20,7 @@ export default async function ContactsTimelinePage(): Promise<React.ReactNode> {
   }
 
   return (
-    <main aria-label={t("contactsTimeline")} className="flex flex-col gap-4">
+    <section aria-label={t("contactsTimeline")} className="flex flex-col gap-4">
       <PageHeading
         crumbs={[
           { label: t("contacts"), href: "/contacts/people" },
@@ -29,6 +29,6 @@ export default async function ContactsTimelinePage(): Promise<React.ReactNode> {
         title={t("contactsTimeline")}
       />
       <EngagementTimelineClient />
-    </main>
+    </section>
   );
 }

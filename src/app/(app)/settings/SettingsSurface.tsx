@@ -8,7 +8,11 @@ export function SettingsPage({
   children: React.ReactNode;
   className?: string;
 }): React.ReactElement {
-  return <section className={cn("max-w-2xl space-y-6", className)}>{children}</section>;
+  return (
+    <section className={cn("w-full min-w-0 max-w-2xl space-y-5 sm:space-y-6", className)}>
+      {children}
+    </section>
+  );
 }
 
 export function SettingsCard({
@@ -21,7 +25,7 @@ export function SettingsCard({
   id?: string;
 }): React.ReactElement {
   return (
-    <div id={id} className={cn("overflow-hidden rounded-lg border bg-card shadow-sm", className)}>
+    <div id={id} className={cn("min-w-0 overflow-hidden rounded-lg border bg-card", className)}>
       {children}
     </div>
   );
@@ -41,8 +45,13 @@ export function SettingsCardHeader({
   className?: string;
 }): React.ReactElement {
   return (
-    <div className={cn("flex items-start justify-between gap-4 border-b px-5 py-4", className)}>
-      <div className="flex min-w-0 items-start gap-3">
+    <div
+      className={cn(
+        "flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b px-4 py-3.5 sm:px-5 sm:py-4",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 flex-1 basis-40 items-start gap-3">
         {icon !== undefined ? (
           <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-muted-foreground">
             {icon}
@@ -55,7 +64,7 @@ export function SettingsCardHeader({
           ) : null}
         </div>
       </div>
-      {actions !== undefined ? <div className="shrink-0">{actions}</div> : null}
+      {actions !== undefined ? <div className="min-w-0 max-w-full">{actions}</div> : null}
     </div>
   );
 }
@@ -67,7 +76,7 @@ export function SettingsCardBody({
   children: React.ReactNode;
   className?: string;
 }): React.ReactElement {
-  return <div className={cn("p-5", className)}>{children}</div>;
+  return <div className={cn("p-4 sm:p-5", className)}>{children}</div>;
 }
 
 export function SettingsCardFooter({
@@ -80,7 +89,7 @@ export function SettingsCardFooter({
   return (
     <div
       className={cn(
-        "flex items-center justify-end gap-2 border-t bg-muted/20 px-5 py-3",
+        "flex flex-wrap items-center justify-end gap-2 border-t bg-muted/20 px-4 py-3 sm:px-5",
         className,
       )}
     >

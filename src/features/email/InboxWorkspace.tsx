@@ -140,7 +140,7 @@ export function InboxWorkspace({
     }
   };
   return (
-    <main className={styles.workspace} aria-label={E._extra.inbox}>
+    <section className={styles.workspace} aria-label={E._extra.inbox}>
       <InboxWorkspaceHeader location={location} onNavigate={navigate} />
       {blockedDraftResume && hasOpenDrafts && (
         <p role="alert" className="border-b bg-muted px-4 py-3 text-sm">
@@ -239,6 +239,6 @@ export function InboxWorkspace({
           />
         </section>
       </div>
-    </main>
+    </section>
   );
 }

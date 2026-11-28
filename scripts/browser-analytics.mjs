@@ -155,7 +155,7 @@ process.on("unhandledRejection", () => {
 });
 
 const exact = (name) => ({ name, exact: true });
-const dashboard = (page, locale) => page.getByRole("main", exact(copy[locale].stats.title));
+const dashboard = (page, locale) => page.getByRole("region", exact(copy[locale].stats.title));
 
 async function journey(
   name,
