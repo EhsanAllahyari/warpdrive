@@ -112,13 +112,17 @@ export async function seedLeadPersonAttachBrowserFixture(client, password, flagK
   }
 }
 
-async function capture(page, name) {
+async function capture(page, section, name) {
   const directory = new URL(`../test-results/browser-smoke/${name}/`, import.meta.url);
   mkdirSync(directory, { recursive: true });
-  await page.screenshot({
-    path: fileURLToPath(new URL("selected.png", directory)),
+  await section.scrollIntoViewIfNeeded();
+  await section.screenshot({
+    path: fileURLToPath(new URL("selector.png", directory)),
     animations: "disabled",
-    fullPage: true,
+  });
+  await page.screenshot({
+    path: fileURLToPath(new URL("viewport.png", directory)),
+    animations: "disabled",
   });
 }
 
@@ -209,7 +213,7 @@ export async function runLeadPersonAttachBrowserSmoke({ journey, signIn, catalog
           bounds && bounds.x >= 0 && bounds.x + bounds.width <= viewport.width,
           "Selector must fit the viewport",
         );
-        await capture(page, name);
+        await capture(page, section, name);
         await section.getByRole("button", { name: copy.attachPerson, exact: true }).click();
         await section.waitFor({ state: "hidden" });
         const link = page.getByRole("link", { name: fixture.personName, exact: true });
