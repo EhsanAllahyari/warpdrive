@@ -44,14 +44,24 @@ async function journey(name, locale, exercise, viewport, touch = false, sensitiv
     await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
   const page = await context.newPage();
   let diagnosticsSafe = !sensitiveSetup;
-  page.on("pageerror", (error) => errors.push(error.message));
+  let sensitiveErrorCount = 0;
+  const recordError = (message) => {
+    if (diagnosticsSafe) errors.push(message);
+    else sensitiveErrorCount += 1;
+  };
+  page.on("pageerror", (error) => recordError(error.message));
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() === "error") recordError(message.text());
   });
   try {
     await exercise(page, () => {
       diagnosticsSafe = true;
     });
+    assert.equal(
+      sensitiveErrorCount,
+      0,
+      `${name}: browser error during synthetic MFA setup; details withheld`,
+    );
     assert.deepEqual(errors, [], `${name}: browser errors`);
     assert.deepEqual(unexpectedRequests, [], `${name}: unexpected external requests`);
     if (!sensitiveSetup) await context.tracing.stop();
