@@ -29,14 +29,16 @@ export function SettingsHeading({
       title={title}
       description={description}
       actions={
-        <div className="flex max-w-full flex-wrap items-center gap-3 sm:justify-end">
-          {scope !== undefined && (
-            <span className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
-              {scopeLabels[scope]}
-            </span>
-          )}
-          {actions}
-        </div>
+        scope === undefined && actions === undefined ? undefined : (
+          <div className="flex max-w-full flex-wrap items-center gap-3">
+            {scope !== undefined && (
+              <span className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
+                {scopeLabels[scope]}
+              </span>
+            )}
+            {actions}
+          </div>
+        )
       }
     />
   );

@@ -12,10 +12,10 @@ export default async function NextActionQueuePage(): Promise<ReactNode> {
   if (ctx.actor === null || ctx.session === null || !ctx.actor.isActive) redirect("/login");
   const t = await getAppTranslations("nextActionQueue");
   return (
-    <main aria-label={t("title")} className="h-full overflow-auto p-4">
+    <section aria-label={t("title")} className="h-full overflow-auto p-4">
       <ActivitiesToggle active="queue" queueEnabled />
       <NextActionQueueClient key={ctx.actor.id} currentUserId={ctx.actor.id} />
-    </main>
+    </section>
   );
 }
 export async function generateMetadata() {

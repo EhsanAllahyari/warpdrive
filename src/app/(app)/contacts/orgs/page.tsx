@@ -25,7 +25,7 @@ export default async function OrgsListPage(): Promise<React.ReactNode> {
     redirect("/login");
   }
   return (
-    <main aria-label={t("organizations")} className="flex flex-col gap-4">
+    <section aria-label={t("organizations")} className="flex flex-col gap-4">
       <PageHeading
         crumbs={[{ label: t("contacts"), href: "/contacts/people" }, { label: t("organizations") }]}
         title={t("organizations")}
@@ -35,7 +35,7 @@ export default async function OrgsListPage(): Promise<React.ReactNode> {
       <Suspense fallback={<ListSectionSkeleton />}>
         <OrgsSection actorId={ctx.actor.id} />
       </Suspense>
-    </main>
+    </section>
   );
 }
 

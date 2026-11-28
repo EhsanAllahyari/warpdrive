@@ -141,9 +141,13 @@ describe("LeadsInbox", () => {
       expect.objectContaining({ sort: { field: "sourceOrigin", dir: "asc" } }),
       expect.anything(),
     );
-    expect(created).not.toHaveAttribute("aria-sort");
-    expect(header).toHaveAttribute("aria-sort", "ascending");
-    expect(within(sortButton).getByText("▲")).toHaveAttribute("aria-hidden", "true");
+    const sortedTable = within(screen.getByRole("table"));
+    const sortedSource = sortedTable.getByRole("button", { name: "Source origin" });
+    expect(sortedTable.getByRole("columnheader", { name: "Lead created" })).not.toHaveAttribute(
+      "aria-sort",
+    );
+    expect(sortedSource.closest("th")).toHaveAttribute("aria-sort", "ascending");
+    expect(within(sortedSource).getByText("▲")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("opens the Add lead modal from the header action", () => {

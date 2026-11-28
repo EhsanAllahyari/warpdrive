@@ -69,12 +69,12 @@ export function LeadsActionBar(props: LeadsActionBarProps): React.ReactNode {
   const { filter, onFilter, count } = props;
   return (
     <header className="mb-3 shrink-0">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:mb-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <h1 className="text-display font-semibold leading-tight tracking-tight text-foreground">
+          <h1 className="text-display font-[450] leading-tight tracking-tight text-foreground">
             {tLeads("leads")}
           </h1>
-          <div className="mt-1 min-h-5 text-sm tabular-nums text-muted-foreground">
+          <div className="mt-1 text-sm tabular-nums text-muted-foreground" aria-live="polite">
             {count !== null && tLeads("leadCount", { count })}
           </div>
         </div>
@@ -84,8 +84,8 @@ export function LeadsActionBar(props: LeadsActionBarProps): React.ReactNode {
           onCreated={props.onCreated}
         />
       </div>
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-t pt-3">
+        <div className="inline-flex gap-0.5 rounded-lg border border-border/60 bg-muted p-0.5">
           <ScopeButton
             active={filter === "inbox"}
             label={tLeads("inbox")}

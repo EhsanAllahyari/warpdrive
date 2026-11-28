@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ensureCsrfAction } from "@/features/auth/csrfRefresh";
 import { useAppTranslations, useMessages } from "@/features/i18n/LocaleProvider";
 import { AppearanceMenuSection } from "@/features/theme/AppearanceMenuSection";
 import { APPEARANCE_DEFAULT, type Appearance } from "@/features/theme/appearance";
@@ -39,10 +40,45 @@ export function UserMenu({
   const hasPhoto = avatarUrl !== undefined && avatarUrl !== null && avatarUrl !== "";
   const { account } = useMessages();
   const keyboardHelp = useAppTranslations("shell.keyboardHelp");
+  const auth = useAppTranslations("authScreens");
+  const [logoutState, setLogoutState] = useState<"idle" | "pending" | "failed">("idle");
   const [keyboardHelpOpen, setKeyboardHelpOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   // Held here rather than in the menu content, which Radix unmounts on close.
   const appearanceChoice = useAppearanceChoice(appearance);
+
+  async function signOut(event: React.FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (logoutState === "pending") return;
+    setLogoutState("pending");
+    try {
+      if (readCsrfToken() === null) await ensureCsrfAction();
+      const csrfToken = readCsrfToken();
+      if (csrfToken === null) {
+        setLogoutState("failed");
+        return;
+      }
+      const response = await fetch("/auth/logout", {
+        method: "POST",
+        headers: { accept: "application/json" },
+        body: new URLSearchParams({ csrfToken }),
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
+      });
+      const landing = response.redirected ? new URL(response.url) : null;
+      if (
+        response.status === 204 ||
+        (response.ok && landing?.origin === window.location.origin && landing.pathname === "/login")
+      ) {
+        window.location.replace("/login?signedOut=1");
+        return;
+      }
+      setLogoutState("failed");
+    } catch {
+      setLogoutState("failed");
+    }
+  }
   return (
     <>
       <DropdownMenu>
@@ -82,7 +118,7 @@ export function UserMenu({
         <DropdownMenuContent
           aria-label={account.menu}
           align="end"
-          className="w-48 rounded-lg border-border/70 p-1.5 shadow-lg ring-0"
+          className="w-56 max-w-[calc(100vw-1.5rem)] rounded-lg border-border/70 p-1.5 shadow-md ring-0"
           onCloseAutoFocus={(event) => {
             if (keyboardHelpOpen) event.preventDefault();
           }}
@@ -100,21 +136,33 @@ export function UserMenu({
             <CircleHelp aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
             {keyboardHelp("title")}
           </DropdownMenuItem>
-          <form action="/auth/logout" method="post">
+          <DropdownMenuSeparator className="my-1" />
+          <AppearanceMenuSection choice={appearanceChoice} />
+          <DropdownMenuSeparator className="my-1" />
+          <form
+            action="/auth/logout"
+            method="post"
+            aria-busy={logoutState === "pending"}
+            onSubmit={(event) => void signOut(event)}
+          >
             <input type="hidden" name="csrfToken" value={readCsrfToken() ?? ""} />
             <DropdownMenuItem
               asChild
+              disabled={logoutState === "pending"}
               onSelect={(event) => event.preventDefault()}
               className="gap-2.5 rounded-md px-2.5 py-2 text-muted-foreground"
             >
               <button type="submit" className="w-full">
-                <LogOut aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
-                {account.logout}
+                <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
+                {logoutState === "pending" ? auth("flow.signingOut") : account.logout}
               </button>
             </DropdownMenuItem>
+            {logoutState === "failed" && (
+              <p role="alert" className="px-2.5 py-1.5 text-xs text-destructive">
+                {auth("flow.signOutFailed")}
+              </p>
+            )}
           </form>
-          <DropdownMenuSeparator className="my-1" />
-          <AppearanceMenuSection choice={appearanceChoice} />
         </DropdownMenuContent>
       </DropdownMenu>
       <KeyboardHelp

@@ -168,8 +168,8 @@ describe("Board where the filter and an empty pipeline look the same", () => {
     const title = screen.getByText("Nothing to show here");
     expect(screen.queryByText("No deals match these filters")).toBeNull();
     // Scoped to the empty state: the add-deal control also lives in the toolbar above it.
-    const panel = title.parentElement;
-    if (panel === null) throw new Error("empty state has no container");
+    const panel = title.closest('[role="status"]')?.parentElement;
+    if (!panel) throw new Error("empty state has no container");
     const empty = within(panel);
     expect(empty.getByRole("button", { name: "Clear filters" })).not.toBeNull();
     expect(empty.getByRole("button", { name: /Deal/ })).not.toBeNull();

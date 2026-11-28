@@ -10,11 +10,16 @@ import { NotFoundTelemetry } from "@/features/observability/NotFoundTelemetry";
 export default async function AppNotFound(): Promise<React.ReactNode> {
   const t = await getAppTranslations("boundaries");
   return (
-    <div className="flex min-h-96 flex-col items-center justify-center gap-3 text-center">
+    <div className="flex min-h-[min(24rem,70dvh)] flex-col items-center justify-center gap-3 px-4 py-8 text-center">
       <NotFoundTelemetry />
-      <h1 className="text-lg font-semibold">{t("notFound")}</h1>
-      <p className="max-w-md text-sm text-muted-foreground">{t("notFoundBody")}</p>
-      <Link href="/pipeline" className="text-sm font-medium underline underline-offset-4">
+      <h1 className="text-display font-[450] leading-tight tracking-tight">{t("notFound")}</h1>
+      <p className="max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground">
+        {t("notFoundBody")}
+      </p>
+      <Link
+        href="/pipeline"
+        className="mt-1 inline-flex min-h-11 items-center rounded-md border bg-card px-4 text-sm font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
         {t("backToPipeline")}
       </Link>
     </div>

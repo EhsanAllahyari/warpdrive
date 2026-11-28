@@ -5,22 +5,25 @@ import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from "
 import { Button } from "@/components/ui/Button";
 import { PASSWORD_RESET_SUGGESTION_THRESHOLD } from "@/constants/authUi";
 import { useAppTranslations, useLocale } from "@/features/i18n/LocaleProvider";
+import { useHydrated } from "@/lib/useHydrated";
 import { authScreensMessagesForLocale } from "./authScreensMessages";
 import { authClient } from "./better/client";
 import type { AuthProvider, AuthProviders } from "./better/contracts";
 import { AuthField } from "./ui/AuthField";
 import { AuthFrame } from "./ui/AuthFrame";
-import { safeAuthDestination } from "./ui/authUiModel";
+import { authReturnQuery } from "./ui/authUiModel";
 import { readLastSignInMethod, subscribeToSignInMethod } from "./ui/signInMethod";
 import { useAuthProviders } from "./ui/useAccountStatus";
 import { AuthFeedback, useAuthAction } from "./ui/useAuthAction";
 
 export function LoginScreen({
   failed = false,
+  signedOut = false,
   config: initial,
   returnTo,
 }: {
   failed?: boolean;
+  signedOut?: boolean;
   config?: AuthProviders;
   returnTo?: string;
 }): ReactNode {
@@ -37,11 +40,13 @@ export function LoginScreen({
     () => null,
   );
   const task = useAuthAction();
+  const hydrated = useHydrated();
+  const fieldsDisabled = !hydrated || task.busy;
   const router = useRouter();
-  const destination =
-    returnTo === undefined ? "" : `?returnTo=${encodeURIComponent(safeAuthDestination(returnTo))}`;
+  const destination = authReturnQuery(returnTo);
   const continuation = `/auth/continue${destination}`;
   const done = () => router.replace(continuation);
+  const inlineError = task.error !== null;
   function submit(event: FormEvent) {
     event.preventDefault();
     let needsFactor = false;
@@ -80,7 +85,7 @@ export function LoginScreen({
       <Fingerprint className="size-4 shrink-0" aria-hidden="true" />
       {L.signInWithPasskey}
       {preferredMethod === "passkey" && (
-        <span aria-hidden="true" className="ml-auto text-xs opacity-70">
+        <span aria-hidden="true" className="ms-auto text-xs opacity-70">
           {L.lastUsedMethod}
         </span>
       )}
@@ -105,7 +110,7 @@ export function LoginScreen({
         ? messages.signInWithGoogle
         : t("flow.signInWithProvider", { provider: provider.name })}
       {preferred && (
-        <span aria-hidden="true" className="ml-auto text-xs opacity-70">
+        <span aria-hidden="true" className="ms-auto text-xs opacity-70">
           {L.lastUsedMethod}
         </span>
       )}
@@ -113,6 +118,11 @@ export function LoginScreen({
   );
   return (
     <AuthFrame title={messages.loginTitle} description={L.loginDescription}>
+      {signedOut && !failed && (
+        <p role="status" className="rounded-lg border bg-muted px-3.5 py-2.5 text-sm">
+          {L.signedOut}
+        </p>
+      )}
       {(failed || configError) && (
         <p role="alert" className="text-sm text-destructive">
           {failed ? messages.authFailed : L.networkError}
@@ -131,7 +141,7 @@ export function LoginScreen({
       {preferredMethod === "passkey" && passkeyAction}
       {preferredProvider !== undefined && providerAction(preferredProvider, true)}
       {config?.emailPassword === true && (
-        <form onSubmit={submit} className="space-y-5">
+        <form method="post" onSubmit={submit} aria-busy={fieldsDisabled} className="space-y-4">
           <AuthField
             label={L.email}
             type="email"
@@ -148,31 +158,37 @@ export function LoginScreen({
               setPasswordRejections(0);
               task.setError(null);
             }}
-            disabled={task.busy}
+            disabled={fieldsDisabled}
           />
           <AuthField
             label={L.password}
+            labelAction={
+              <a
+                href={`/auth/forgot-password${destination}`}
+                className="text-xs font-medium text-action underline-offset-4 hover:underline"
+              >
+                {L.forgotPassword}
+              </a>
+            }
             type="password"
             autoComplete="current-password"
             name="password"
             className="rounded-lg bg-card px-3.5"
             required
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            disabled={task.busy}
+            aria-invalid={task.error === L.invalidCredentials || undefined}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              task.setError(null);
+            }}
+            disabled={fieldsDisabled}
           />
-          <fieldset
-            aria-label={L.signInOptions}
-            className={
-              config.passkeys && preferredMethod !== "passkey"
-                ? "grid gap-3 min-[440px]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]"
-                : "grid gap-3"
-            }
-          >
-            <Button type="submit" className="w-full rounded-lg" disabled={task.busy}>
+          {inlineError && <AuthFeedback error={task.error} notice={null} />}
+          <fieldset aria-label={L.signInOptions} className="grid min-w-0 gap-2.5">
+            <Button type="submit" className="w-full rounded-lg" disabled={fieldsDisabled}>
               {task.busy ? L.working : L.signIn}
               {preferredMethod === "email" && (
-                <span aria-hidden="true" className="ml-auto text-xs opacity-70">
+                <span aria-hidden="true" className="ms-auto text-xs opacity-70">
                   {L.lastUsedMethod}
                 </span>
               )}
@@ -194,12 +210,20 @@ export function LoginScreen({
           {otherProviders.map((provider) => providerAction(provider))}
         </div>
       )}
-      <AuthFeedback error={task.error} notice={task.notice} />
+      {config?.emailPassword !== true && <AuthFeedback error={task.error} notice={task.notice} />}
+      {config !== null &&
+        !config.emailPassword &&
+        !config.passkeys &&
+        config.providers.length === 0 && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {L.providerUnavailable}
+          </p>
+        )}
       {passwordRejections >= PASSWORD_RESET_SUGGESTION_THRESHOLD && (
         <div role="status" className="space-y-2 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
           <p className="leading-relaxed text-muted-foreground">{L.passwordResetSuggestion}</p>
           <a
-            href="/auth/forgot-password"
+            href={`/auth/forgot-password${destination}`}
             className="inline-block font-medium text-action underline-offset-4 hover:underline"
           >
             {L.resetTitle}
@@ -213,7 +237,6 @@ export function LoginScreen({
         {L.signInHelp}
       </a>
       <p className="border-t pt-5 text-center text-xs leading-relaxed text-muted-foreground">
-        <span className="mb-2 block">{L.deviceSessionDuration}</span>
         {L.inviteOnly}
       </p>
     </AuthFrame>

@@ -7,6 +7,7 @@ import { jwtVerify } from "jose";
 import { z } from "zod";
 import type { Db } from "@/db/client";
 import { authEmailVerificationTokens, authUsers } from "@/db/schema";
+import { WORKSPACE_WELCOME_PATH } from "@/features/auth/loginReturn";
 import { enqueueAuthMail } from "@/features/auth/management/mail";
 import type { AuthMailInput } from "@/features/auth/management/mailTemplates";
 import { lockAuthAccount } from "./accountLock";
@@ -47,6 +48,24 @@ function requestToken(request?: Request): string | null {
   return request === undefined ? null : new URL(request.url).searchParams.get("token");
 }
 
+function verificationMailLanding(source: URL, token: string, kind: Binding["purpose"]): URL {
+  const landing = new URL("/auth/verify-email", source);
+  landing.searchParams.set("token", token);
+  if (kind !== "verification") return landing;
+
+  const callback = source.searchParams.get("callbackURL");
+  if (callback === null || !URL.canParse(callback, source)) return landing;
+  const continuation = new URL(callback, source);
+  if (
+    continuation.origin === source.origin &&
+    continuation.pathname === "/auth/continue" &&
+    continuation.searchParams.get("returnTo") === WORKSPACE_WELCOME_PATH
+  ) {
+    landing.searchParams.set("returnTo", WORKSPACE_WELCOME_PATH);
+  }
+  return landing;
+}
+
 export async function enqueueBoundVerificationMail(
   db: Db,
   input: AuthMailInput & { userId: string; url: string },
@@ -54,7 +73,8 @@ export async function enqueueBoundVerificationMail(
   signal: AbortSignal,
   request?: Request,
 ): Promise<void> {
-  const token = new URL(input.url).searchParams.get("token");
+  const source = new URL(input.url);
+  const token = source.searchParams.get("token");
   if (token === null) invalidVerification();
   const claims = await verifiedClaims(token, secret);
   const kind = purpose(claims);
@@ -132,8 +152,7 @@ export async function enqueueBoundVerificationMail(
       binding.revokedAt !== null
     )
       invalidVerification();
-    const landing = new URL("/auth/verify-email", input.url);
-    landing.searchParams.set("token", token);
+    const landing = verificationMailLanding(source, token, kind);
     await enqueueAuthMail(tx, { ...input, url: landing.toString() }, signal);
   });
 }

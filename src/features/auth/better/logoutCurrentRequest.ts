@@ -14,7 +14,10 @@ import {
 import { workflowJson } from "./workflowHttp";
 
 function clearedLogoutResponse(request: Request): NextResponse {
-  const response = NextResponse.redirect(new URL("/login", env.BASE_URL), 303);
+  const response =
+    request.headers.get("accept") === "application/json"
+      ? new NextResponse(null, { status: 204 })
+      : NextResponse.redirect(new URL("/login?signedOut=1", env.BASE_URL), 303);
   response.headers.set("Cache-Control", "no-store");
   const names = new Set([
     AUTH_SESSION_COOKIE,

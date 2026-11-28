@@ -32,7 +32,7 @@ describe.each(["fa", "de", "en"] as const)("%s sign-in assistance", (locale) => 
     expect(screen.getByRole("heading", { name: L.signInHelpTitle, level: 1 })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: L.resetTitle })).toHaveAttribute(
       "href",
-      "/auth/forgot-password",
+      "/auth/forgot-password?returnTo=%2Factivities%2Fcalendar%3Fview%3Dmonth",
     );
     if (locale === "fa")
       expect(screen.getByRole("link", { name: "بازنشانی گذرواژه" })).toBeInTheDocument();

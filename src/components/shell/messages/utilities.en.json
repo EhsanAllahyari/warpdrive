@@ -24,6 +24,7 @@
     "create": "Create new label"
   },
   "editHeading": "Edit {label}",
+  "skipToContent": "Skip to main content",
   "breadcrumb": "Breadcrumb",
   "drawer": {
     "org": "Organization details",

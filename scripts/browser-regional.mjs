@@ -416,7 +416,7 @@ async function nativeLogin(page, context, config, entry) {
   await page.waitForURL(`${origin}${seededPipelinePath}`);
   const sales = catalog(`src/features/deals/messages/sales.${config.locale}.json`);
   const boardName = sales.board_arg0_2d402.replace("{arg0}", seededPipelineName);
-  await page.getByRole("main", { name: boardName, exact: true }).waitFor({ state: "visible" });
+  await page.getByRole("region", { name: boardName, exact: true }).waitFor({ state: "visible" });
   await page.waitForLoadState("networkidle");
   await assertDocument(page, config);
   report.nativeLogins.push({

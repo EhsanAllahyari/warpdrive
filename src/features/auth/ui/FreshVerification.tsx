@@ -109,7 +109,7 @@ export function FreshVerification({
   return (
     <SecurityPanel title={L.confirmIdentity} description={L.confirmDescription} embedded={embedded}>
       {status.hasPassword && passwordAllowed && (
-        <form className="space-y-3" onSubmit={passwordSubmit}>
+        <form method="post" className="space-y-3" onSubmit={passwordSubmit}>
           <AuthField
             label={L.currentPassword}
             type="password"
@@ -124,7 +124,7 @@ export function FreshVerification({
         </form>
       )}
       {status.twoFactorEnabled && (
-        <form className="space-y-3" onSubmit={factorSubmit}>
+        <form method="post" className="space-y-3" onSubmit={factorSubmit}>
           <AuthField
             label={L.authenticatorCode}
             code="authenticator"

@@ -157,7 +157,7 @@ describe("ActivitiesTable day-grouping reconciliation", () => {
       refetch,
     });
     render(<ActivitiesTable currentUserId="me" />);
-    expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("heading", { level: 3 }).length).toBeGreaterThan(0);
   });
 
   it("suppresses day-grouping (flat list) when a non-date sort, e.g. Duration, is active", () => {
@@ -170,7 +170,7 @@ describe("ActivitiesTable day-grouping reconciliation", () => {
     });
     render(<ActivitiesTable currentUserId="me" />);
     fireEvent.click(screen.getByRole("button", { name: "Duration" }));
-    expect(screen.queryAllByRole("heading")).toHaveLength(0);
+    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
     expect(screen.getByText("Call Jane")).toBeInTheDocument();
     expect(screen.getByText("Call Bob")).toBeInTheDocument();
   });

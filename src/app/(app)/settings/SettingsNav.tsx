@@ -16,7 +16,7 @@ import {
   settingsNavSections,
 } from "./settingsNavSections";
 
-const DESKTOP_SETTINGS_QUERY = "(min-width: 48rem)";
+const DESKTOP_SETTINGS_QUERY = "(min-width: 64rem)";
 
 function MobileSettingsNav({
   sections,
@@ -46,7 +46,7 @@ function MobileSettingsNav({
   }, []);
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <Button
         ref={trigger}
         variant="outline"
@@ -117,7 +117,7 @@ export function SettingsNav(access: SettingsNavAccess): React.ReactNode {
       />
       <div
         ref={desktopNav}
-        className="hidden w-60 shrink-0 md:sticky md:top-4 md:block md:max-h-[calc(100dvh-6rem)] md:self-start md:overflow-y-auto md:overscroll-y-contain md:pe-2"
+        className="hidden w-60 shrink-0 lg:sticky lg:top-4 lg:block lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:overscroll-y-contain lg:pe-2"
       >
         <SettingsNavContent sections={sections} activeHref={active?.href} />
       </div>

@@ -32,7 +32,7 @@ export default async function PipelineIndexPage(): Promise<React.ReactNode> {
     const canManage =
       ctx.actor.type === "admin" || ctx.actor.flags.has(PERMISSION_FLAGS.PIPELINE_MANAGE);
     return (
-      <main aria-label={nav("dashboard")} className="flex h-full flex-col p-4">
+      <section aria-label={nav("dashboard")} className="flex h-full flex-col p-4">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-display font-semibold">{nav("dashboard")}</h1>
           <DashboardSelect current={null} pipelines={pipelines} canManagePipelines={canManage} />
@@ -48,7 +48,7 @@ export default async function PipelineIndexPage(): Promise<React.ReactNode> {
             )}
           </div>
         </div>
-      </main>
+      </section>
     );
   }
   redirect(`/pipeline/${first.id}`);

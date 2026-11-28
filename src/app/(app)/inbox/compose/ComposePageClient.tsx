@@ -62,7 +62,7 @@ export function ComposePageClient({
   }
 
   return (
-    <main aria-label={E.composeTitle} className="flex h-full flex-col">
+    <section aria-label={E.composeTitle} className="flex h-full flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2">
         <Link
           href="/inbox"
@@ -116,6 +116,6 @@ export function ComposePageClient({
           />
         </div>
       </div>
-    </main>
+    </section>
   );
 }

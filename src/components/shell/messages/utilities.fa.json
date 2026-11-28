@@ -24,6 +24,7 @@
     "create": "ایجاد برچسب جدید"
   },
   "editHeading": "ویرایش {label}",
+  "skipToContent": "رفتن به محتوای اصلی",
   "breadcrumb": "مسیر صفحه",
   "drawer": {
     "org": "جزئیات سازمان",

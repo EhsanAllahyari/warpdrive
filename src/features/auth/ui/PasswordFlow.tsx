@@ -1,13 +1,17 @@
 "use client";
 import { type FormEvent, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { useLocale } from "@/features/i18n/LocaleProvider";
+import { useHydrated } from "@/lib/useHydrated";
+import { cn } from "@/lib/utils";
 import { authScreensMessagesForLocale } from "../authScreensMessages";
 import { authClient } from "../better/client";
+import { WORKSPACE_WELCOME_PATH } from "../loginReturn";
 import { AuthField } from "./AuthField";
 import { AuthFrame } from "./AuthFrame";
 import {
   type AuthFlowMessages,
+  authReturnQuery,
   type VerificationNextStep,
   verificationNextStep,
 } from "./authUiModel";
@@ -39,18 +43,27 @@ function flowCopy(mode: "forgot" | "reset" | "verify", L: AuthFlowMessages) {
 export function PasswordFlow({
   mode,
   token,
+  returnTo,
 }: {
   mode: "forgot" | "reset" | "verify";
   token?: string;
+  returnTo?: string;
 }) {
   const L = authScreensMessagesForLocale(useLocale()).flow;
   const task = useAuthAction();
+  const hydrated = useHydrated();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [verifiedStep, setVerifiedStep] = useState<VerificationNextStep | null>(null);
   const copy = flowCopy(mode, L);
   const hasToken = token !== undefined && token.length > 0;
+  const destination = authReturnQuery(returnTo);
+  const checkingInbox = mode === "verify" && !hasToken && returnTo === WORKSPACE_WELCOME_PATH;
+  const completedReset = mode === "reset" && task.notice !== null;
+  const continueTo = verifiedStep === "continue";
+  const signInNext = completedReset || verifiedStep === "sign_in";
+  const primaryLink = cn(buttonVariants(), "min-h-11 w-full");
   function submit(event: FormEvent) {
     event.preventDefault();
     if (mode === "reset" && password !== confirmation) {
@@ -73,13 +86,13 @@ export function PasswordFlow({
         return mode === "forgot"
           ? authClient.requestPasswordReset({
               email: email.trim(),
-              redirectTo: "/auth/reset-password",
+              redirectTo: `/auth/reset-password${destination}`,
             })
           : mode === "reset"
             ? authClient.resetPassword({ newPassword: password, token })
             : authClient.sendVerificationEmail({
                 email: email.trim(),
-                callbackURL: "/auth/continue",
+                callbackURL: `/auth/continue${destination}`,
               });
       },
       () => {
@@ -99,14 +112,27 @@ export function PasswordFlow({
     );
   }
   return (
-    <AuthFrame title={copy.title} description={copy.description}>
-      {!(mode === "verify" && verifiedStep !== null) && (
-        <form onSubmit={submit} className="space-y-4">
+    <AuthFrame
+      title={
+        completedReset ? L.passwordResetComplete : checkingInbox ? L.checkEmailTitle : copy.title
+      }
+      description={
+        completedReset ? undefined : checkingInbox ? L.checkEmailDescription : copy.description
+      }
+    >
+      {!(mode === "verify" && verifiedStep !== null) && !completedReset && (
+        <form
+          method="post"
+          onSubmit={submit}
+          aria-busy={!hydrated || task.busy}
+          className="space-y-4"
+        >
           {mode !== "reset" && !hasToken && (
             <AuthField
               label={L.email}
               type="email"
               autoComplete="email"
+              name="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -137,7 +163,11 @@ export function PasswordFlow({
               />
             </>
           )}
-          <Button type="submit" disabled={task.busy || (mode === "reset" && !hasToken)}>
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={!hydrated || task.busy || (mode === "reset" && !hasToken)}
+          >
             {task.busy ? L.working : mode === "verify" && hasToken ? L.confirmEmail : copy.submit}
           </Button>
         </form>
@@ -145,7 +175,7 @@ export function PasswordFlow({
       <AuthFeedback error={task.error} notice={task.notice} />
       {mode === "verify" && task.error === L.invalidVerification && (
         <a
-          href="/auth/verify-email"
+          href={`/auth/verify-email${destination}`}
           className="block text-sm text-action underline-offset-4 hover:underline"
         >
           {L.sendVerification}
@@ -170,18 +200,18 @@ export function PasswordFlow({
           {L.invalidCode}
         </p>
       )}
-      {mode === "verify" && verifiedStep === "continue" && (
-        <a href="/auth/continue" className="block text-sm text-action">
+      {continueTo && (
+        <a href={`/auth/continue${destination}`} className={primaryLink}>
           {L.continueToWorkspace}
         </a>
       )}
-      {mode === "verify" && verifiedStep === "sign_in" && (
-        <a href="/login" className="block text-sm text-action">
+      {signInNext && (
+        <a href={`/login${destination}`} className={primaryLink}>
           {L.signIn}
         </a>
       )}
-      {verifiedStep !== "sign_in" && (
-        <a href="/login" className="text-sm text-action hover:underline">
+      {!signInNext && !continueTo && (
+        <a href={`/login${destination}`} className="text-sm text-action hover:underline">
           {L.backToLogin}
         </a>
       )}

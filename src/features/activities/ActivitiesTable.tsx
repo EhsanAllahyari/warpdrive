@@ -160,7 +160,8 @@ export function ActivitiesTable({
   }
 
   return (
-    <div className="flex h-full flex-col p-4">
+    <div className="flex h-full min-w-0 flex-col">
+      <h1 className="sr-only">{S.activities}</h1>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <ActivitiesToggle active="list" queueEnabled={queueEnabled} className="mb-0" />
         <button

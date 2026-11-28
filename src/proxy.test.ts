@@ -5,6 +5,7 @@ import {
 } from "next/experimental/testing/server";
 import { NextRequest, NextResponse } from "next/server";
 import { afterEach, beforeEach, expect, type MockInstance, test, vi } from "vitest";
+import { WORKSPACE_RETURN_PATH_HEADER } from "@/features/auth/loginReturn";
 import { PRIVACY_CASE_PATH_HEADER } from "@/features/privacy/requestPath";
 import { config, proxy } from "./proxy";
 
@@ -79,6 +80,19 @@ test.each([
   expect(request.headers.get(PRIVACY_CASE_PATH_HEADER)).toBe(FORGED_PATH);
   expect(getRedirectUrl(response)).toBeNull();
   expect(isRewrite(response)).toBe(false);
+});
+
+test("forwards only the requested workspace pathname and scrubs an untrusted hint", () => {
+  const forged = { [WORKSPACE_RETURN_PATH_HEADER]: "/settings/billing" };
+  const request = new NextRequest("https://app.example.test/settings/profile?discard=private", {
+    headers: forged,
+  });
+  const response = proxy(request);
+  expect(forwardedHeaders()?.get(WORKSPACE_RETURN_PATH_HEADER)).toBe("/settings/profile");
+  expect(response.headers.get(WORKSPACE_RETURN_PATH_HEADER)).toBeNull();
+
+  proxy(new NextRequest("https://app.example.test/auth/continue", { headers: forged }));
+  expect(forwardedHeaders()?.has(WORKSPACE_RETURN_PATH_HEADER)).toBe(false);
 });
 
 // API handlers never render AppLayout. Exclude this exact namespace before Next clones bodies;

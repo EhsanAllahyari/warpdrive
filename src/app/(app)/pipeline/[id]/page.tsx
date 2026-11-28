@@ -48,7 +48,7 @@ export default async function PipelineBoardPage({
   const { id } = await params;
   const ctx = await createContext();
   if (ctx.actor === null) {
-    return <main>{translateSales("unauthorized_d089c")}</main>;
+    return <section>{translateSales("unauthorized_d089c")}</section>;
   }
   const actor = ctx.actor;
 
@@ -82,7 +82,7 @@ export default async function PipelineBoardPage({
 
   const loaded = await load();
   if (loaded.kind !== "ok") {
-    return <main>{translateSales("unauthorized_d089c")}</main>;
+    return <section>{translateSales("unauthorized_d089c")}</section>;
   }
   const { pipelines } = loaded;
 
@@ -100,10 +100,13 @@ export default async function PipelineBoardPage({
   // counts/totals and the drag CAS precondition are derived client-side from the live cards,
   // so no separate stageSums fetch is needed here.
   return (
-    <main
+    <section
       aria-label={translateSales("board_arg0_2d402", { arg0: pipeline.name })}
       className="h-full"
     >
+      <h1 className="sr-only">
+        <bdi dir="auto">{pipeline.name}</bdi>
+      </h1>
       <Board
         pipelineId={id}
         serverNow={new Date()}
@@ -125,6 +128,6 @@ export default async function PipelineBoardPage({
         initialView={initialView}
         canManagePipelines={canManagePipelines(actor)}
       />
-    </main>
+    </section>
   );
 }

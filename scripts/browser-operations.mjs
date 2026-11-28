@@ -8,6 +8,7 @@ const operationsStages = new Set([
   "operations-browser-context",
   "operations-admin-login-document",
   "operations-admin-password-submit",
+  "operations-admin-password-verified",
   "operations-admin-enrollment-available",
   "operations-admin-enrollment-password",
   "operations-admin-enrollment-start",
@@ -730,6 +731,8 @@ export async function qualifyOperations({
     await maintenance.locator('input[name="email"]').fill(profile.adminEmail);
     await maintenance.locator('input[name="password"]').fill(profile.adminPassword);
     await maintenance.locator('button[type="submit"]').click();
+    progress("operations-admin-password-verified");
+    await until(() => nativeLogin);
     progress("operations-admin-enrollment-available");
     const enrollButton = maintenance.getByRole("button", {
       name: "Set up authenticator",
@@ -771,7 +774,7 @@ export async function qualifyOperations({
     await recovery.getByRole("button", { name: "Continue", exact: true }).click();
     progress("operations-admin-workspace-ready");
     await maintenance
-      .getByRole("main", { name: `Board ${profile.pipelineName}`, exact: true })
+      .getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true })
       .waitFor({ state: "visible", timeout: 30000 });
     fail(nativeLogin, "Native administrator login response was not observed");
     progress("operations-maintenance-document");

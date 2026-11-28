@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { resolveVisibleOrder } from "@/components/data-table/columnModel";
 import { useColumns } from "@/components/data-table/useColumns";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { RowsSkeleton } from "@/components/shell/skeletons";
 import { Button } from "@/components/ui/Button";
 import { DEFAULT_BASE_CURRENCY } from "@/constants/currency";
 import { addFormCustomFieldDefs } from "@/features/custom-fields/CustomFieldCreateFields";
@@ -66,6 +67,7 @@ export function LeadsInbox({
   customFieldDefs = [],
 }: LeadsInboxProps): React.ReactNode {
   const tLeads = useAppTranslations("leads");
+  const tLoading = useAppTranslations("shell.loading");
   const tViews = useAppTranslations("viewCompatibility");
 
   const router = useRouter();
@@ -249,7 +251,7 @@ export function LeadsInbox({
   }
 
   return (
-    <div className="flex h-full min-w-0 flex-col py-2 sm:px-4 sm:py-3">
+    <div className="flex h-full min-w-0 flex-col">
       <LeadsActionBar
         filter={filter}
         onFilter={(next) => editView(() => setFilter(next))}
@@ -336,7 +338,12 @@ export function LeadsInbox({
         {/* Nothing exists and nothing is filtered: the header row, select-all and sort controls
             are machinery over zero rows, so the table goes and the empty state stands alone.
             A filtered-to-nothing list keeps its columns, since the columns are still the view. */}
-        {blocked || (list.error && rows.length === 0) ? null : empty !== null && !hasFilter ? (
+        {blocked || (list.error && rows.length === 0) ? null : list.isLoading &&
+          rows.length === 0 ? (
+          <div role="status" aria-label={tLoading("generic")} className="p-3 sm:p-4">
+            <RowsSkeleton rows={5} />
+          </div>
+        ) : empty !== null && !hasFilter ? (
           empty
         ) : (
           <CustomFieldRefLabelsProvider value={list.refLabels}>

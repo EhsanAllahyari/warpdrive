@@ -15,6 +15,7 @@ const codeFields = {
 export function AuthField({
   label,
   help,
+  labelAction,
   type = "text",
   code,
   className,
@@ -22,6 +23,7 @@ export function AuthField({
 }: Omit<React.ComponentProps<typeof Input>, "type"> & {
   label: string;
   help?: string;
+  labelAction?: ReactNode;
   type?: string;
   code?: keyof typeof codeFields;
 }): ReactNode {
@@ -32,9 +34,12 @@ export function AuthField({
   const password = inputType === "password";
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
+        {labelAction}
+      </div>
       <div className="relative">
         <Input
           {...props}
@@ -43,10 +48,15 @@ export function AuthField({
           id={id}
           type={password && visible ? "text" : inputType}
           dir={inputType === "email" || password ? "ltr" : "auto"}
-          aria-describedby={help !== undefined ? `${id}-help` : undefined}
+          aria-describedby={
+            [props["aria-describedby"], help !== undefined ? `${id}-help` : undefined]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
         />
         {password && (
           <Button
+            type="button"
             variant="ghost"
             size="icon"
             className="absolute end-0 top-0 h-full w-10 rounded-s-none text-muted-foreground hover:bg-transparent hover:text-foreground"

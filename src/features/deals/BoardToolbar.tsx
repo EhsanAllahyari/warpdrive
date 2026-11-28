@@ -38,7 +38,7 @@ export interface BoardToolbarProps {
 // P6: a labeled segmented control (icon + text) so List/Archive read as available views, not a
 // mystery icon strip. gap-1.5 spaces the glyph from its label; text-sm keeps the strip compact.
 const ICON_BTN =
-  "flex items-center justify-center gap-1.5 rounded px-2.5 py-1.5 text-sm transition-colors";
+  "flex items-center justify-center gap-1.5 rounded px-2 py-1.5 text-sm transition-colors sm:px-2.5";
 const ACTIVE = "bg-accent text-accent-foreground font-medium";
 const IDLE = "text-muted-foreground hover:text-foreground";
 
@@ -87,7 +87,7 @@ export function BoardToolbar(props: BoardToolbarProps): React.ReactNode {
 
         {createSlot}
 
-        <div className="ms-auto flex items-center gap-3">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:ms-auto sm:gap-3">
           {props.totalsUnavailable !== true && (
             <BoardSummary
               totalValue={totalValue}

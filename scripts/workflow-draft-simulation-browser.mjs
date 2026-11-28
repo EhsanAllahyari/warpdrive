@@ -442,7 +442,7 @@ async function exerciseDraft(page, pool, profile, copy, signIn, origin) {
   await signIn(page);
   const localePreparation = await prepareLocaleThroughUi(page, origin, profile.locale);
   await page.goto(`/pipeline/${fixture.pipeline}`);
-  await page.getByRole("main", { name: copy.boardLabel, exact: true }).waitFor();
+  await page.getByRole("region", { name: copy.boardLabel, exact: true }).waitFor();
   await page.goto(`/workflows/${profile.workflowId}`);
   assert.equal(await page.locator("html").getAttribute("lang"), profile.locale);
   assert.equal(
@@ -512,7 +512,7 @@ async function exerciseDraft(page, pool, profile, copy, signIn, origin) {
   // Never write the body, action identifier, CSRF argument, cookies, credentials or environment.
   const results = dialog.getByRole("region", { name: copy.draftSimulationResults, exact: true });
   await results.waitFor();
-  const status = await results.getByRole("status").innerText();
+  const status = await results.getByRole("status").textContent();
   assert.equal(status, profile.failed ? copy.draftSimulationFailed : copy.draftSimulationCompleted);
   assert.equal(
     await results.getByText(copy.status.succeeded, { exact: true }).count(),
@@ -533,9 +533,9 @@ async function exerciseDraft(page, pool, profile, copy, signIn, origin) {
     3,
     "The manual, read and canonical task profiles must all be reached",
   );
-  assert.ok((await rows.nth(0).innerText()).includes(profile.unsavedStep));
-  assert.ok((await rows.nth(2).innerText()).includes("CI saved draft task"));
-  safeResultText(await results.innerText(), profile);
+  assert.ok((await rows.nth(0).textContent()).includes(profile.unsavedStep));
+  assert.ok((await rows.nth(2).textContent()).includes("CI saved draft task"));
+  safeResultText(await results.textContent(), profile);
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
     "Workflow page must fit the viewport horizontally",

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { STRINGS } from "@/constants/strings";
 import { LocaleProvider } from "@/features/i18n/LocaleProvider";
@@ -81,11 +81,13 @@ it("keeps both recovery actions in the localized unsure board state", () => {
     </LocaleProvider>,
   );
 
-  const empty = within(screen.getByRole("status"));
-  expect(empty.getByText("Hier gibt es nichts anzuzeigen")).toBeInTheDocument();
-  fireEvent.click(empty.getByRole("button", { name: "Filter zurücksetzen" }));
+  const announcement = screen.getByRole("status");
+  expect(announcement).toHaveTextContent("Hier gibt es nichts anzuzeigen");
+  const clear = screen.getByRole("button", { name: "Filter zurücksetzen" });
+  expect(announcement).not.toContainElement(clear);
+  fireEvent.click(clear);
   expect(onClearFilters).toHaveBeenCalledOnce();
   expect(onAdd).not.toHaveBeenCalled();
-  fireEvent.click(empty.getByRole("button", { name: "Verkaufschance hinzufügen" }));
+  fireEvent.click(screen.getByRole("button", { name: "Verkaufschance hinzufügen" }));
   expect(onAdd).toHaveBeenCalledOnce();
 });
