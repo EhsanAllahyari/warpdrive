@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, LayoutGrid, Plus, Redo2, Undo2 } from "lucide-react";
+import { ArrowLeft, LayoutGrid, MessageSquare, Plus, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { type RefObject, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -7,13 +7,16 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import type { WorkflowV2Document } from "@/features/blocks/contracts";
-import { useLocalePreferences } from "@/features/i18n/LocaleProvider";
+import { useAppTranslations, useLocalePreferences } from "@/features/i18n/LocaleProvider";
 import { WorkflowEditorSplit } from "@/features/workflows/ui/WorkflowEditorSplit";
 import { WorkflowReferenceIcon } from "@/features/workflows/ui/WorkflowReferenceIcon";
 import editorStyles from "@/features/workflows/ui/workflowEditor.module.css";
 import inspectorStyles from "@/features/workflows/ui/workflowInspector.module.css";
 import "@/features/workflows/ui/workflowTheme.css";
 import { useFormatters } from "@/lib/useFormatters";
+import type { RaptorAuthoringMode } from "../raptor/availability";
+import { sendRaptorTurn } from "../raptor/clientChat";
+import { RaptorPanel } from "./RaptorPanel";
 import { StudioActionPicker, type StudioActionRequest } from "./StudioActionPicker";
 import { StudioConnections } from "./StudioConnections";
 import { StudioLiveDialog } from "./StudioLiveDialog";
@@ -34,6 +37,8 @@ function StudioToolbar({
   onArchive,
   onPalette,
   configureButton,
+  raptorButton,
+  onRaptor,
 }: {
   model: WorkflowStudioModel;
   returnTo: string;
@@ -41,8 +46,11 @@ function StudioToolbar({
   onArchive: () => void;
   onPalette: () => void;
   configureButton: RefObject<HTMLButtonElement | null>;
+  raptorButton: RefObject<HTMLButtonElement | null>;
+  onRaptor?: () => void;
 }) {
   const { L } = model;
+  const raptor = useAppTranslations("workflows.raptor");
   const format = useFormatters();
   return (
     <header className="shrink-0">
@@ -195,6 +203,18 @@ function StudioToolbar({
         >
           {L.history}
         </Button>
+        {onRaptor !== undefined && (
+          <Button
+            ref={raptorButton}
+            size="sm"
+            variant={model.tab === "raptor" ? "outline" : "ghost"}
+            aria-expanded={model.tab === "raptor"}
+            onClick={onRaptor}
+          >
+            <MessageSquare className="size-3.5" aria-hidden />
+            {raptor("name")}
+          </Button>
+        )}
       </div>
     </header>
   );
@@ -210,6 +230,7 @@ function StudioPanelHeader({
   onClose: () => void;
 }) {
   const { L, tab, selected, document } = model;
+  const raptor = useAppTranslations("workflows.raptor");
   const node =
     tab === "configure" ? document.draft.nodes.find((item) => item.id === selected) : undefined;
   const triggerType = document.draft.trigger.type;
@@ -247,7 +268,7 @@ function StudioPanelHeader({
         size="icon"
         static
         className={inspectorStyles.close}
-        aria-label={L.close}
+        aria-label={tab === "raptor" ? raptor("close") : L.close}
         onClick={onClose}
       >
         <WorkflowReferenceIcon name="x" />
@@ -380,17 +401,21 @@ export function WorkflowStudio({
   initial,
   returnTo = "/workflows",
   initialHistory = false,
+  raptorMode = "disabled",
 }: {
   initial: WorkflowV2Document;
   returnTo?: string;
   initialHistory?: boolean;
+  raptorMode?: RaptorAuthoringMode;
 }) {
   const model = useWorkflowStudio(initial);
   const { locale } = useLocalePreferences();
+  const raptor = useAppTranslations("workflows.raptor");
   const [live, setLive] = useState<WorkflowStudioModel["manualLaunch"]>(null);
   const [archive, setArchive] = useState(false);
   const [request, setRequest] = useState<StudioActionRequest>();
   const configureButton = useRef<HTMLButtonElement>(null);
+  const raptorButton = useRef<HTMLButtonElement>(null);
   const leave = useStudioLeaveGuard(model.dirty, model.pending);
   const [historyOpened, setHistoryOpened] = useState(false);
   if (initialHistory && !historyOpened) {
@@ -402,11 +427,14 @@ export function WorkflowStudio({
     palette: model.L.add,
     runs: model.L.history,
     test: model.L.syntheticTest,
+    raptor: raptor("name"),
   }[model.tab ?? "configure"];
+  const raptorAvailable = raptorMode !== "disabled" && model.capabilities.edit && !model.archived;
+  const raptorOpen = raptorAvailable && model.tab === "raptor";
   function closePanel() {
     setRequest(undefined);
     model.setTab(null);
-    configureButton.current?.focus();
+    (raptorOpen ? raptorButton : configureButton).current?.focus();
   }
   return (
     <div
@@ -421,6 +449,15 @@ export function WorkflowStudio({
           onLive={() => setLive(model.manualLaunch)}
           onArchive={() => setArchive(true)}
           configureButton={configureButton}
+          raptorButton={raptorButton}
+          onRaptor={
+            raptorAvailable
+              ? () => {
+                  if (raptorOpen) closePanel();
+                  else model.setTab("raptor");
+                }
+              : undefined
+          }
           onPalette={() => {
             setRequest(undefined);
             model.setTab(model.tab === "palette" ? "configure" : "palette");
@@ -440,7 +477,7 @@ export function WorkflowStudio({
           </p>
         )}
         <WorkflowEditorSplit
-          open={model.tab !== null}
+          open={model.tab !== null && (model.tab !== "raptor" || raptorAvailable)}
           panelLabel={panelTitle}
           onClose={closePanel}
           canvas={
@@ -449,9 +486,11 @@ export function WorkflowStudio({
               selected={model.tab === null ? "" : model.selected}
               onSelect={(id) => {
                 model.select(id);
-                model.setTab("configure");
+                if (!raptorOpen) model.setTab("configure");
               }}
-              onClearSelection={() => model.setTab(null)}
+              onClearSelection={() => {
+                if (!raptorOpen) model.setTab(null);
+              }}
               onInsert={(source, port, edgeId) => {
                 model.select(source);
                 setRequest({ kind: "insert", port, edgeId });
@@ -477,7 +516,34 @@ export function WorkflowStudio({
             />
           }
         >
-          {model.tab !== null && (
+          {raptorAvailable && (
+            <div
+              hidden={!raptorOpen}
+              className={raptorOpen ? "flex h-full min-h-0 flex-col" : undefined}
+            >
+              <StudioPanelHeader model={model} title={raptor("name")} onClose={closePanel} />
+              <RaptorPanel
+                definition={model.document.draft}
+                disabled={model.disabled}
+                dirty={model.dirty}
+                open={raptorOpen}
+                mode={raptorMode}
+                onClose={closePanel}
+                onSend={(turn, signal) => sendRaptorTurn(initial.id, turn, signal)}
+                onApply={(definition, focusId) => {
+                  setRequest(undefined);
+                  model.previewDefinition(definition, focusId);
+                  if (
+                    typeof matchMedia === "function" &&
+                    matchMedia("(max-width: 768px)").matches
+                  ) {
+                    closePanel();
+                  }
+                }}
+              />
+            </div>
+          )}
+          {model.tab !== null && model.tab !== "raptor" && (
             <>
               {(model.tab !== "palette" || model.studio === null) && (
                 <StudioPanelHeader model={model} title={panelTitle} onClose={closePanel} />

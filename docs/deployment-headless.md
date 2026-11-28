@@ -73,7 +73,7 @@ Compose waits for local liveness at `/api/health`. Check `/api/readyz` separatel
 ### Qualification checklist
 
 1. Render and start the Web-only project. Verify the Web image is pinned, runs as its non-root image user and starts as the sole service.
-2. Inspect the Web environment for the four presentation settings. Confirm database, storage, provider and native authentication credentials stay in backend services.
+2. Inspect the Web environment for the approved presentation settings, including the optional Raptor mode. Confirm database, storage, provider and native authentication credentials stay in backend services.
 3. Verify that Web liveness and identity respond with Core unavailable. Confirm the readiness probe returns a safe failure code and recovers when Core returns.
 4. Check the configured upstream pairing. Reject a wrong proxy token and a public origin different from Core's `BASE_URL`.
 5. Serve login and an authenticated SSR page through the public origin. Confirm the session cookie survives and the existing CSRF check guards a durable write.
@@ -100,6 +100,8 @@ The public ingress must route `/_ws` to Realtime independently of Web hosting. A
 Use the isolated headless final-image smoke to exercise Core startup before Web. The standby Core used by the Web-only workflow is the published 1.8.1 image and needs Web identity at startup. Once that Core is ready, the workflow checks that it remains ready and serves the private configuration API during both Web replacements. The five-role workflow separately exercises cold startup with the candidate Core and Web absent.
 
 Web declares its own bundled version and source revision; Core does not substitute its own version for Web. Deploy the backend command/projection additions before switching frontend traffic. Retain the previous compatible frontend assets and existing generation routing for open browsers, using the installation's established retention policy. Do not remove old action or backend contracts during the switch. Roll back the frontend to its retained compatible generation through the existing release path.
+
+Raptor requires the matching Core command before Web switches. Production defaults to local drafting with no model requests. Set `RAPTOR_AUTHORING_MODE=disabled` on both runtimes to disable it. Set `RAPTOR_AUTHORING_MODE=model` on both to use the configured workflow model for full graph editing. Model mode sends chat messages and a limited view of the draft graph to the configured provider. Development defaults to model mode and also accepts `RAPTOR_AUTHORING_MODE=local`.
 
 ## Qualify a Web image for an independent rollout
 
