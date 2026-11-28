@@ -67,7 +67,12 @@ export const crmIds2: string[] = [
   "sourceReview:src/features/labels/router.ts#2826d47810b4d8ff90450609d11e5c2278be0dc442cf304df6483718f42d4fe6",
   "sourceReview:src/features/leads/convertCarryOver.ts#e6d3927774a2b9d20e9e8f844b0ff854d75683deaeb28d2c502e0ceb37f6b555",
   "sourceReview:src/features/leads/convertCustomFields.ts#5c288a0da1b835136cf22493fb7a8b6d531f84ba63dc8555d2a0497d397c55d8",
-  "sourceReview:src/features/leads/detail/LeadSidebar.tsx#ebec118039ea03a981f404a59bc95f4f9af70acc3a4c7d608d42d88a6cfbec95",
+  // Admin-only attachment renders the existing visible organization contacts in transient React
+  // query/UI state. The existing contact query may carry email even when the field is hidden;
+  // the selector respects that display setting and the lead action persists only the person link.
+  "derived:src/features/leads/detail/LeadPersonAttach.tsx",
+  "sourceReview:src/features/leads/detail/LeadPersonAttach.tsx#407305cfc9562a845faebf52f9623d953ca61f1c53c05ab6efb4acd96f522ba5",
+  "sourceReview:src/features/leads/detail/LeadSidebar.tsx#8941122b7244e60fc2085a60e31a720fdabc5516e858fbd3d7e434fd2014d1c2",
   "sourceReview:src/features/leads/importedHistory.ts#f41bbfdfd2904ab28010320ad2f9c99010790ebde68f2ad474d2824256715499",
   "sourceReview:src/features/leads/inbox/useLeadList.ts#89b61815144a1aae9d15ad52d1f9e8c65e3e7223e02d12f511e85eccff8bc611",
   "sourceReview:src/features/leads/leadActions.ts#ceb6dc639d4e1daf6e0f5b2072a0393e48f277c2457fa4ae086a13e527929228",
