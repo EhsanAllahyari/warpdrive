@@ -181,6 +181,12 @@ function recordOldAsset(traffic, url, generation, previous) {
   if (kind && traffic.oldAssets[kind] === null) traffic.oldAssets[kind] = url.pathname + url.search;
 }
 
+// A rolling upgrade can retain an older Web generation with its own main landmark.
+function pipelineBoard(page, pipelineName) {
+  const options = { name: `Board ${pipelineName}`, exact: true };
+  return page.getByRole("region", options).or(page.getByRole("main", options));
+}
+
 function observePage(page, previous, metrics) {
   /** @type {{
    *   oldAssets: {js: string | null, css: string | null},
@@ -379,7 +385,7 @@ try {
   await page.locator('input[name="email"]').fill(profile.email);
   await page.locator('input[name="password"]').fill(profile.password);
   await page.locator('button[type="submit"]').click();
-  const board = page.getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true });
+  const board = pipelineBoard(page, profile.pipelineName);
   await board.waitFor({ state: "visible" });
   await until(async () => (await topBarGap(page)) === `${profile.topBarGaps[0]}px`, 10000);
   const draftSubject = `${profile.activitySubject} draft`;
@@ -406,9 +412,7 @@ try {
   const actionTraffic = observePage(actionPage, `wd-${profile.previousRevision}`, metrics);
   const actionDocument = await actionPage.goto(oldUrl, { waitUntil: "domcontentloaded" });
   requireProof(actionDocument?.headers()[GENERATION] === `wd-${profile.previousRevision}`);
-  await actionPage
-    .getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true })
-    .waitFor({ state: "visible" });
+  await pipelineBoard(actionPage, profile.pipelineName).waitFor({ state: "visible" });
   const actionDraft = await openDraft(actionPage, profile.activitySubject);
   await until(async () => {
     const sockets = await socketState();
@@ -438,9 +442,7 @@ try {
       requireProof(response?.status() === 200 && response.headers()[GENERATION] === generation);
       const htmlTag = /<html(?:\s[^>]*)?>/iu.exec(await response.text())?.[0];
       requireProof(/\sdata-dpl-id="(wd-[a-f0-9]{40})"/u.exec(htmlTag ?? "")?.[1] === generation);
-      await fresh
-        .getByRole("region", { name: `Board ${profile.pipelineName}`, exact: true })
-        .waitFor({ state: "visible" });
+      await pipelineBoard(fresh, profile.pipelineName).waitFor({ state: "visible" });
       const gap = profile.topBarGaps[revision === profile.previousRevision ? 0 : 1];
       await until(async () => (await topBarGap(fresh)) === `${gap}px`, 10000);
       requireProof(fresh.url() === oldUrl && (await sessionValue()) === nativeSession);

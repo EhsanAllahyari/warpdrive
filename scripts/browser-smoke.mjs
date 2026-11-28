@@ -201,9 +201,12 @@ try {
   await journey("deal-persistence", "en", async (page) => {
     await login(page);
     await page.goto(pipeline);
-    await page
-      .getByRole("region", { name: "Board CI Pipeline", exact: true })
+    const board = page.getByRole("region", { name: "Board CI Pipeline", exact: true });
+    const announcement = board
       .getByRole("status")
+      .filter({ hasText: sales.computed.boardEmptyTitle });
+    await announcement
+      .locator("..")
       .getByRole("button", { name: sales.deal_96653, exact: true })
       .click();
     const dialog = page.getByRole("dialog");
