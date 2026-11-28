@@ -1,8 +1,8 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type * as schema from "@/db/schema";
-import { persons } from "@/db/schema/persons";
+import { changeLogs, leads, organizations, persons } from "@/db/schema";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import { err, ok, type Result } from "@/types/result";
 import type { LeadSession } from "./leadActions";
@@ -31,8 +31,9 @@ export async function validateLeadPersonAssociation(
   session: LeadSession,
   personId: string,
   leadOrgId: string | null,
+  previousId: string | null,
   signal: AbortSignal,
-): Promise<Result<void, AppError>> {
+): Promise<Result<string | undefined, AppError>> {
   const initialRef = await assertReferenceVisible(
     tx,
     session,
@@ -72,5 +73,68 @@ export async function validateLeadPersonAssociation(
       ),
     );
   }
-  return ok(undefined);
+  // Hold the matching organization through commit against concurrent soft deletion.
+  const [org] = await tx
+    .select({ id: organizations.id })
+    .from(organizations)
+    .where(and(eq(organizations.id, leadOrgId), isNull(organizations.deletedAt)))
+    .for("share");
+  if (org === undefined) return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found"));
+  const rechecked = await assertReferenceVisible(
+    tx,
+    session,
+    { kind: "organization", id: leadOrgId },
+    signal,
+  );
+  if (!rechecked.ok) return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found"));
+  return verifyLeadPersonMergeRepair(tx, previousId, personId);
+}
+
+export function personAttachmentCasCondition(
+  personId: string | undefined,
+  mergedPersonId: string | undefined,
+): SQL | undefined {
+  if (personId === undefined) return undefined;
+  return and(
+    or(
+      isNull(leads.personId),
+      eq(leads.personId, personId),
+      mergedPersonId === undefined ? undefined : eq(leads.personId, mergedPersonId),
+    ),
+    isNull(leads.convertedDealId),
+  );
+}
+
+// Only a direct recorded merge into the selected survivor can repair a nonempty old link.
+export async function verifyLeadPersonMergeRepair(
+  tx: Db,
+  previousId: string | null,
+  targetId: string,
+): Promise<Result<string | undefined, AppError>> {
+  if (previousId === null || previousId === targetId) return ok(undefined);
+  const [previous] = await tx
+    .select({ id: persons.id })
+    .from(persons)
+    .where(and(eq(persons.id, previousId), isNotNull(persons.deletedAt)))
+    .for("share");
+  if (previous === undefined) {
+    return err(new AppError(ERROR_IDS.LEAD_PRECONDITION, "Lead update precondition failed"));
+  }
+  const [merge] = await tx
+    .select({ id: changeLogs.id })
+    .from(changeLogs)
+    .where(
+      and(
+        eq(changeLogs.entityType, "person"),
+        eq(changeLogs.entityId, targetId),
+        eq(changeLogs.field, "__merge__"),
+        sql`${changeLogs.oldValue} = ${JSON.stringify(previousId)}::jsonb`,
+        sql`${changeLogs.newValue} = ${JSON.stringify(targetId)}::jsonb`,
+      ),
+    )
+    .limit(1);
+  if (merge === undefined) {
+    return err(new AppError(ERROR_IDS.LEAD_PRECONDITION, "Lead update precondition failed"));
+  }
+  return ok(previousId);
 }

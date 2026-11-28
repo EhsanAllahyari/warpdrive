@@ -2,7 +2,7 @@
 // for the lead detail workspace. Mirrors updateDeal's single-UPDATE-WHERE CAS; owner reassignment
 // is gated a second time by deal.changeOwner (mirrors bulkUpdateLeads), same as every other
 // owner-touching write in this feature.
-import { and, eq, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type * as schema from "@/db/schema";
@@ -14,6 +14,7 @@ import { mayTransferOwner, toTransferActor } from "@/features/permissions/mayTra
 import { err, ok, type Result } from "@/types/result";
 import type { LeadSession } from "./leadActions";
 import {
+  personAttachmentCasCondition,
   personAttachmentPolicyError,
   validateLeadPersonAssociation,
 } from "./leadPersonAssociation";
@@ -112,6 +113,7 @@ export async function updateLead(
         visibilityGroupId: leads.visibilityGroupId,
         visibleToUserIds: leads.visibleToUserIds,
         orgId: leads.orgId,
+        personId: leads.personId,
         convertedDealId: leads.convertedDealId,
       })
       .from(leads)
@@ -149,15 +151,18 @@ export async function updateLead(
       customFields = validated.value;
     }
 
+    let mergedPersonId: string | undefined;
     if (input.personId !== undefined) {
       const ref = await validateLeadPersonAssociation(
         tx,
         session,
         input.personId,
         visible.orgId,
+        visible.personId,
         signal,
       );
       if (!ref.ok) return ref;
+      mergedPersonId = ref.value;
     }
 
     const patch = buildPatch(input, customFields);
@@ -173,12 +178,7 @@ export async function updateLead(
           isNull(leads.deletedAt),
           leadVisibilityClause(session),
           leadActionClause(session, "deal.edit"),
-          input.personId === undefined
-            ? undefined
-            : and(
-                or(isNull(leads.personId), eq(leads.personId, input.personId)),
-                isNull(leads.convertedDealId),
-              ),
+          personAttachmentCasCondition(input.personId, mergedPersonId),
           sql`date_trunc('milliseconds', ${leads.updatedAt}) = ${new Date(input.expectedUpdatedAt)}`,
         ),
       )

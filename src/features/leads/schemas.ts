@@ -145,8 +145,7 @@ export const leadUpdateInput = z
   .object({
     leadId: z.string().uuid(),
     expectedUpdatedAt: z.string().datetime(),
-    // Attach an existing person to an unlinked lead. Replacing an existing link is deliberately
-    // outside this repair operation.
+    // Attach an existing person to an unlinked lead, or repair a directly verified person merge.
     personId: z.string().uuid().optional(),
     title: z.string().trim().min(1).max(255).optional(),
     value: moneyAmount.nullable().optional(),

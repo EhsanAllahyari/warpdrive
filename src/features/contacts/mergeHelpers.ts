@@ -1,4 +1,4 @@
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
@@ -8,7 +8,6 @@ import {
   dealParticipants,
   deals,
   files,
-  leads,
   notes,
   orgLabels,
   personLabels,
@@ -81,15 +80,6 @@ export async function repointPersonFks(
     .set({ personId: survivorId })
     .where(eq(activities.personId, mergedId));
   await tx.update(deals).set({ personId: survivorId }).where(eq(deals.personId, mergedId));
-  // Preserve all existing leads when the duplicate is soft-deleted. Advance the lead's
-  // millisecond CAS token so clients cannot subsequently overwrite a merge with a stale edit.
-  await tx
-    .update(leads)
-    .set({
-      personId: survivorId,
-      updatedAt: sql`greatest(clock_timestamp(), ${leads.updatedAt} + interval '1 millisecond')`,
-    })
-    .where(eq(leads.personId, mergedId));
 
   await tx
     .update(dealParticipants)
