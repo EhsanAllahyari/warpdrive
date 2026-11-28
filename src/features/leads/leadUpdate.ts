@@ -2,7 +2,7 @@
 // for the lead detail workspace. Mirrors updateDeal's single-UPDATE-WHERE CAS; owner reassignment
 // is gated a second time by deal.changeOwner (mirrors bulkUpdateLeads), same as every other
 // owner-touching write in this feature.
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type * as schema from "@/db/schema";
@@ -13,20 +13,26 @@ import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
 import { mayTransferOwner, toTransferActor } from "@/features/permissions/mayTransferOwner";
 import { err, ok, type Result } from "@/types/result";
 import type { LeadSession } from "./leadActions";
-import { validateLeadPersonAssociation } from "./leadPersonAssociation";
+import {
+  personAttachmentPolicyError,
+  validateLeadPersonAssociation,
+} from "./leadPersonAssociation";
 import { canLeadAction, leadActionClause } from "./leadWriteAuth";
 import { type LeadUpdateInput, leadUpdateInput } from "./schemas";
 import { leadVisibilityClause } from "./visibility";
 
 type Db = NodePgDatabase<typeof schema>;
-type LeadPatch = Partial<typeof leads.$inferInsert>;
+type LeadPatch = Omit<Partial<typeof leads.$inferInsert>, "updatedAt"> & { updatedAt: SQL };
 
 function buildPatch(
   input: LeadUpdateInput,
   customFields: Record<string, unknown> | undefined,
-  now: Date,
 ): LeadPatch {
-  const patch: LeadPatch = { updatedAt: now };
+  // The public CAS token has millisecond precision. Every successful update must move to a
+  // later millisecond even if two requests run within the same clock tick.
+  const patch: LeadPatch = {
+    updatedAt: sql`greatest(clock_timestamp(), ${leads.updatedAt} + interval '1 millisecond')`,
+  };
   if (input.title !== undefined) patch.title = input.title;
   if (input.currency !== undefined) patch.currency = input.currency;
   if (input.value !== undefined) {
@@ -106,6 +112,7 @@ export async function updateLead(
         visibilityGroupId: leads.visibilityGroupId,
         visibleToUserIds: leads.visibleToUserIds,
         orgId: leads.orgId,
+        convertedDealId: leads.convertedDealId,
       })
       .from(leads)
       .where(
@@ -122,6 +129,13 @@ export async function updateLead(
     if (!canLeadAction(session, "deal.edit", visible)) {
       return err(new AppError(ERROR_IDS.PERM_DENIED, "Not permitted to edit this lead"));
     }
+
+    const attachmentPolicy = personAttachmentPolicyError(
+      session,
+      input.personId,
+      visible.convertedDealId,
+    );
+    if (attachmentPolicy !== null) return err(attachmentPolicy);
 
     if (input.ownerId !== undefined) {
       const ownerCheck = await checkOwnerChange(tx, session, input.leadId, input.ownerId, signal);
@@ -146,7 +160,7 @@ export async function updateLead(
       if (!ref.ok) return ref;
     }
 
-    const patch = buildPatch(input, customFields, new Date());
+    const patch = buildPatch(input, customFields);
 
     // Atomic CAS: single UPDATE WHERE id=:id AND date_trunc('milliseconds', updated_at)=:expected.
     // A stale version or an occupied person link writes nothing.
@@ -161,7 +175,10 @@ export async function updateLead(
           leadActionClause(session, "deal.edit"),
           input.personId === undefined
             ? undefined
-            : or(isNull(leads.personId), eq(leads.personId, input.personId)),
+            : and(
+                or(isNull(leads.personId), eq(leads.personId, input.personId)),
+                isNull(leads.convertedDealId),
+              ),
           sql`date_trunc('milliseconds', ${leads.updatedAt}) = ${new Date(input.expectedUpdatedAt)}`,
         ),
       )

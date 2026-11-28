@@ -9,6 +9,21 @@ import type { LeadSession } from "./leadActions";
 
 type Db = NodePgDatabase<typeof schema>;
 
+// Restrict this repair to admins: regular editors cannot tell absent from hidden relationships.
+export function personAttachmentPolicyError(
+  session: LeadSession,
+  personId: string | undefined,
+  convertedDealId: string | null,
+): AppError | null {
+  if (personId === undefined) return null;
+  if (!session.isAdmin)
+    return new AppError(ERROR_IDS.PERM_DENIED, "Not permitted to attach a person");
+  if (convertedDealId !== null) {
+    return new AppError(ERROR_IDS.LEAD_UPDATE_INPUT_INVALID, "Cannot attach to a converted lead");
+  }
+  return null;
+}
+
 // Called inside the lead update transaction so the shared person lock remains held through
 // the compare-and-swap write. The lead's person column has no database foreign key.
 export async function validateLeadPersonAssociation(
@@ -35,26 +50,27 @@ export async function validateLeadPersonAssociation(
   if (!ref.ok) return ref;
   if (person === undefined) return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found"));
 
-  if (leadOrgId !== null && person.orgId !== null) {
-    // These organization IDs were not supplied by the caller. Do not expose a hidden ID through
-    // reference-check metadata or through the mismatch decision.
-    for (const orgId of new Set([leadOrgId, person.orgId])) {
-      const org = await assertReferenceVisible(
-        tx,
-        session,
-        { kind: "organization", id: orgId },
-        signal,
-      );
-      if (!org.ok) return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found"));
-    }
-    if (leadOrgId !== person.orgId) {
-      return err(
-        new AppError(
-          ERROR_IDS.LEAD_UPDATE_INPUT_INVALID,
-          "person organization differs from lead organization",
-        ),
-      );
-    }
+  // An absent organization and one redacted from the actor must have the same outcome.
+  // Unknown membership is not proof that the records belong together.
+  if (leadOrgId === null || person.orgId === null) {
+    return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found"));
+  }
+  for (const orgId of new Set([leadOrgId, person.orgId])) {
+    const org = await assertReferenceVisible(
+      tx,
+      session,
+      { kind: "organization", id: orgId },
+      signal,
+    );
+    if (!org.ok) return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found"));
+  }
+  if (leadOrgId !== person.orgId) {
+    return err(
+      new AppError(
+        ERROR_IDS.LEAD_UPDATE_INPUT_INVALID,
+        "person organization differs from lead organization",
+      ),
+    );
   }
   return ok(undefined);
 }

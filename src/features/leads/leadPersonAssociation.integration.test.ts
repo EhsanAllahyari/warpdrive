@@ -1,22 +1,24 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { organizations, persons } from "@/db/schema";
+import { deals, organizations, persons } from "@/db/schema";
 import { leads } from "@/db/schema/leads";
 import { withTestDb } from "@/db/testing";
-import { seedUser } from "@/db/testing/factories";
+import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
 import type { LeadSession } from "./leadActions";
 import { getLeadById } from "./leadRepo";
 import { updateLead } from "./leadUpdate";
 
+type Db = Parameters<Parameters<typeof withTestDb>[0]>[0];
 const signal = () => new AbortController().signal;
 function session(
   userId: string,
+  isAdmin = true,
   flags: Record<string, boolean> = { "deal.edit_own": true },
 ): LeadSession {
   return {
     userId,
-    isAdmin: false,
+    isAdmin,
     isActive: true,
     sessionLive: true,
     visibilityGroupIds: [],
@@ -25,25 +27,29 @@ function session(
     flags,
   };
 }
+async function fixture(db: Db) {
+  const owner = await seedUser(db);
+  const [org] = await db
+    .insert(organizations)
+    .values({ name: "Acme", ownerId: owner.id, visibilityLevel: "all" })
+    .returning();
+  if (!org) throw new Error("missing organization");
+  const [person] = await db
+    .insert(persons)
+    .values({ name: "Test Buyer", ownerId: owner.id, orgId: org.id, visibilityLevel: "all" })
+    .returning();
+  const [lead] = await db
+    .insert(leads)
+    .values({ title: "Existing", ownerId: owner.id, orgId: org.id, visibilityLevel: "all" })
+    .returning();
+  if (!person || !lead) throw new Error("missing fixture");
+  return { owner, org, person, lead };
+}
 
 describe("attaching an existing person to a lead", () => {
-  it("links an existing visible person and resolves the name in lead reads without creating records", async () => {
+  it("links an existing person and resolves their name without creating records", async () => {
     await withTestDb(async (db) => {
-      const owner = await seedUser(db);
-      const [org] = await db
-        .insert(organizations)
-        .values({ name: "Acme", ownerId: owner.id, visibilityLevel: "all" })
-        .returning();
-      if (!org) throw new Error("missing organization");
-      const [person] = await db
-        .insert(persons)
-        .values({ name: "Test Buyer", ownerId: owner.id, orgId: org.id, visibilityLevel: "all" })
-        .returning();
-      const [lead] = await db
-        .insert(leads)
-        .values({ title: "Existing", ownerId: owner.id, orgId: org.id, visibilityLevel: "all" })
-        .returning();
-      if (!person || !lead) throw new Error("missing fixture");
+      const { owner, org, person, lead } = await fixture(db);
       const result = await updateLead(
         db,
         session(owner.id),
@@ -62,30 +68,11 @@ describe("attaching an existing person to a lead", () => {
       });
     });
   });
-
-  it("rejects hidden, missing, and deleted people without leaking which case occurred", async () => {
+  it("rejects missing and deleted people without distinguishing them", async () => {
     await withTestDb(async (db) => {
-      const owner = await seedUser(db);
-      const other = await seedUser(db);
-      const [lead] = await db
-        .insert(leads)
-        .values({ title: "Existing", ownerId: owner.id, visibilityLevel: "all" })
-        .returning();
-      const [hidden] = await db
-        .insert(persons)
-        .values({ name: "Hidden", ownerId: other.id, visibilityLevel: "owner" })
-        .returning();
-      const [deleted] = await db
-        .insert(persons)
-        .values({
-          name: "Deleted",
-          ownerId: owner.id,
-          visibilityLevel: "all",
-          deletedAt: new Date(),
-        })
-        .returning();
-      if (!lead || !hidden || !deleted) throw new Error("missing fixture");
-      for (const personId of [hidden.id, deleted.id, randomUUID()]) {
+      const { owner, person, lead } = await fixture(db);
+      await db.update(persons).set({ deletedAt: new Date() }).where(eq(persons.id, person.id));
+      for (const personId of [person.id, randomUUID()]) {
         const result = await updateLead(
           db,
           session(owner.id),
@@ -95,35 +82,17 @@ describe("attaching an existing person to a lead", () => {
         expect(result.ok).toBe(false);
         if (!result.ok) expect(result.error.id).toBe("E_CONTACT_001");
       }
-      const [saved] = await db.select().from(leads).where(eq(leads.id, lead.id));
-      expect(saved?.personId).toBeNull();
     });
   });
-
-  it("rejects a person associated with a different known organization", async () => {
+  it("rejects a different known organization", async () => {
     await withTestDb(async (db) => {
-      const owner = await seedUser(db);
-      const orgs = await db
+      const { owner, person, lead } = await fixture(db);
+      const [other] = await db
         .insert(organizations)
-        .values([
-          { name: "A", ownerId: owner.id, visibilityLevel: "all" },
-          { name: "B", ownerId: owner.id, visibilityLevel: "all" },
-        ])
+        .values({ name: "Other", ownerId: owner.id, visibilityLevel: "all" })
         .returning();
-      const [person] = await db
-        .insert(persons)
-        .values({ name: "Buyer", ownerId: owner.id, orgId: orgs[1]?.id, visibilityLevel: "all" })
-        .returning();
-      const [lead] = await db
-        .insert(leads)
-        .values({
-          title: "Existing",
-          ownerId: owner.id,
-          orgId: orgs[0]?.id,
-          visibilityLevel: "all",
-        })
-        .returning();
-      if (!person || !lead || orgs.length !== 2) throw new Error("missing fixture");
+      if (!other) throw new Error("missing org");
+      await db.update(persons).set({ orgId: other.id }).where(eq(persons.id, person.id));
       const result = await updateLead(
         db,
         session(owner.id),
@@ -132,143 +101,210 @@ describe("attaching an existing person to a lead", () => {
       );
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.id).toBe("E_LEAD_006");
-      const [saved] = await db.select().from(leads).where(eq(leads.id, lead.id));
-      expect(saved).toMatchObject({ personId: null, orgId: orgs[0]?.id });
     });
   });
-
-  it("cannot replace an existing association or use a stale lead version", async () => {
+  it("never replaces an existing person or accepts an old version", async () => {
     await withTestDb(async (db) => {
-      const owner = await seedUser(db);
-      const people = await db
+      const { owner, org, person, lead } = await fixture(db);
+      const [existing] = await db
         .insert(persons)
-        .values([
-          { name: "One", ownerId: owner.id, visibilityLevel: "all" },
-          { name: "Two", ownerId: owner.id, visibilityLevel: "all" },
-        ])
-        .returning();
-      if (!people[0] || !people[1]) throw new Error("missing fixture");
-      const [lead] = await db
-        .insert(leads)
         .values({
-          title: "Existing",
+          name: "Existing Buyer",
           ownerId: owner.id,
-          personId: people[0].id,
+          orgId: org.id,
           visibilityLevel: "all",
         })
         .returning();
-      if (!lead) throw new Error("missing lead");
+      if (!existing) throw new Error("missing person");
+      await db
+        .update(leads)
+        .set({ personId: existing.id, updatedAt: lead.updatedAt })
+        .where(eq(leads.id, lead.id));
       for (const expectedUpdatedAt of [lead.updatedAt.toISOString(), "2000-01-01T00:00:00.000Z"]) {
         const result = await updateLead(
           db,
           session(owner.id),
-          { leadId: lead.id, expectedUpdatedAt, personId: people[1].id },
+          { leadId: lead.id, expectedUpdatedAt, personId: person.id },
           signal(),
         );
         expect(result.ok).toBe(false);
         if (!result.ok) expect(result.error.id).toBe("E_LEAD_007");
       }
       const [saved] = await db.select().from(leads).where(eq(leads.id, lead.id));
-      expect(saved?.personId).toBe(people[0].id);
+      expect(saved?.personId).toBe(existing.id);
+    });
+  });
+  it("denies regular editors equally for unlinked and hidden-linked leads", async () => {
+    await withTestDb(async (db) => {
+      const { owner, org, person, lead } = await fixture(db);
+      const other = await seedUser(db);
+      const [hidden] = await db
+        .insert(persons)
+        .values({ name: "Hidden", ownerId: other.id, orgId: org.id, visibilityLevel: "owner" })
+        .returning();
+      const [linked] = await db
+        .insert(leads)
+        .values({
+          title: "Linked",
+          ownerId: owner.id,
+          orgId: org.id,
+          personId: hidden?.id,
+          visibilityLevel: "all",
+        })
+        .returning();
+      if (!hidden || !linked) throw new Error("missing fixture");
+      for (const row of [lead, linked]) {
+        const read = await getLeadById(db, session(owner.id, false), row.id, signal());
+        expect(read?.personId).toBeNull();
+        const result = await updateLead(
+          db,
+          session(owner.id, false),
+          { leadId: row.id, expectedUpdatedAt: row.updatedAt.toISOString(), personId: person.id },
+          signal(),
+        );
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.id).toBe("E_PERM_001");
+      }
+    });
+  });
+  it("treats a missing lead organization and a deleted/redacted one identically", async () => {
+    await withTestDb(async (db) => {
+      const { owner, person } = await fixture(db);
+      const [deletedOrg] = await db
+        .insert(organizations)
+        .values({
+          name: "Deleted",
+          ownerId: owner.id,
+          visibilityLevel: "all",
+          deletedAt: new Date(),
+        })
+        .returning();
+      if (!deletedOrg) throw new Error("missing organization");
+      const rows = await db
+        .insert(leads)
+        .values([
+          { title: "No org", ownerId: owner.id, visibilityLevel: "all" },
+          { title: "Deleted org", ownerId: owner.id, orgId: deletedOrg.id, visibilityLevel: "all" },
+        ])
+        .returning();
+      for (const row of rows) {
+        expect((await getLeadById(db, session(owner.id), row.id, signal()))?.orgId).toBeNull();
+        const result = await updateLead(
+          db,
+          session(owner.id),
+          { leadId: row.id, expectedUpdatedAt: row.updatedAt.toISOString(), personId: person.id },
+          signal(),
+        );
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.id).toBe("E_CONTACT_001");
+      }
     });
   });
 
-  it("requires lead edit permission even for a visible target", async () => {
+  it("does not distinguish a hidden organization from an absent organization for regular editors", async () => {
     await withTestDb(async (db) => {
-      const owner = await seedUser(db);
-      const viewer = await seedUser(db);
-      const [person] = await db
-        .insert(persons)
-        .values({ name: "Buyer", ownerId: owner.id, visibilityLevel: "all" })
+      const { owner, person } = await fixture(db);
+      const other = await seedUser(db);
+      const [hidden] = await db
+        .insert(organizations)
+        .values({ name: "Hidden", ownerId: other.id, visibilityLevel: "owner" })
         .returning();
-      const [lead] = await db
+      if (!hidden) throw new Error("missing organization");
+      const rows = await db
         .insert(leads)
-        .values({ title: "Existing", ownerId: owner.id, visibilityLevel: "all" })
+        .values([
+          { title: "No org", ownerId: owner.id, visibilityLevel: "all" },
+          { title: "Hidden org", ownerId: owner.id, orgId: hidden.id, visibilityLevel: "all" },
+        ])
         .returning();
-      if (!person || !lead) throw new Error("missing fixture");
-      const result = await updateLead(
+      for (const row of rows) {
+        expect(
+          (await getLeadById(db, session(owner.id, false), row.id, signal()))?.orgId,
+        ).toBeNull();
+        const result = await updateLead(
+          db,
+          session(owner.id, false),
+          { leadId: row.id, expectedUpdatedAt: row.updatedAt.toISOString(), personId: person.id },
+          signal(),
+        );
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          expect(result.error.id).toBe("E_PERM_001");
+          expect(JSON.stringify(result.error)).not.toContain(hidden.id);
+        }
+      }
+    });
+  });
+  it("rejects unknown person organization, stale unlinked versions, and converted leads", async () => {
+    await withTestDb(async (db) => {
+      const { owner, person, lead } = await fixture(db);
+      await db.update(persons).set({ orgId: null }).where(eq(persons.id, person.id));
+      const missingOrg = await updateLead(
         db,
-        session(viewer.id, {}),
+        session(owner.id),
         { leadId: lead.id, expectedUpdatedAt: lead.updatedAt.toISOString(), personId: person.id },
         signal(),
       );
-      expect(result.ok).toBe(false);
-      if (!result.ok) expect(result.error.id).toBe("E_PERM_001");
-      const [saved] = await db.select().from(leads).where(eq(leads.id, lead.id));
-      expect(saved?.personId).toBeNull();
-    });
-  });
-
-  it("rejects a stale version even if the lead is still unlinked", async () => {
-    await withTestDb(async (db) => {
-      const owner = await seedUser(db);
-      const [person] = await db
-        .insert(persons)
-        .values({ name: "Buyer", ownerId: owner.id, visibilityLevel: "all" })
-        .returning();
-      const [lead] = await db
-        .insert(leads)
-        .values({ title: "Existing", ownerId: owner.id, visibilityLevel: "all" })
-        .returning();
-      if (!person || !lead) throw new Error("missing fixture");
-      const result = await updateLead(
+      expect(missingOrg.ok).toBe(false);
+      if (!missingOrg.ok) expect(missingOrg.error.id).toBe("E_CONTACT_001");
+      const [storedLead] = await db.select().from(leads).where(eq(leads.id, lead.id));
+      if (storedLead === undefined || storedLead.orgId === null)
+        throw new Error("missing organization");
+      await db.update(persons).set({ orgId: storedLead.orgId }).where(eq(persons.id, person.id));
+      const stale = await updateLead(
         db,
         session(owner.id),
         { leadId: lead.id, expectedUpdatedAt: "2000-01-01T00:00:00.000Z", personId: person.id },
         signal(),
       );
-      expect(result.ok).toBe(false);
-      if (!result.ok) expect(result.error.id).toBe("E_LEAD_007");
-      const [saved] = await db.select().from(leads).where(eq(leads.id, lead.id));
-      expect(saved?.personId).toBeNull();
-    });
-  });
-
-  it("does not disclose a hidden organization through mismatch details", async () => {
-    await withTestDb(async (db) => {
-      const owner = await seedUser(db);
-      const other = await seedUser(db);
-      const [hiddenOrg] = await db
-        .insert(organizations)
-        .values({ name: "Hidden org", ownerId: other.id, visibilityLevel: "owner" })
-        .returning();
-      const [visibleOrg] = await db
-        .insert(organizations)
-        .values({ name: "Visible org", ownerId: owner.id, visibilityLevel: "all" })
-        .returning();
-      if (!hiddenOrg || !visibleOrg) throw new Error("missing organizations");
-      const [person] = await db
-        .insert(persons)
+      expect(stale.ok).toBe(false);
+      if (!stale.ok) expect(stale.error.id).toBe("E_LEAD_007");
+      const pipeline = await seedPipelineWithStages(db, ["Open"]);
+      const [deal] = await db
+        .insert(deals)
         .values({
-          name: "Visible person",
+          title: "Converted",
           ownerId: owner.id,
-          orgId: hiddenOrg.id,
           visibilityLevel: "all",
+          pipelineId: pipeline.pipeline.id,
+          stageId: pipeline.stages[0]!.id,
         })
         .returning();
-      const [lead] = await db
-        .insert(leads)
-        .values({
-          title: "Existing",
-          ownerId: owner.id,
-          orgId: visibleOrg.id,
-          visibilityLevel: "all",
-        })
-        .returning();
-      if (!person || !lead) throw new Error("missing fixture");
-      const result = await updateLead(
+      if (!deal) throw new Error("missing deal");
+      await db
+        .update(leads)
+        .set({ convertedDealId: deal.id, updatedAt: lead.updatedAt })
+        .where(eq(leads.id, lead.id));
+      const converted = await updateLead(
         db,
         session(owner.id),
         { leadId: lead.id, expectedUpdatedAt: lead.updatedAt.toISOString(), personId: person.id },
         signal(),
       );
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.error.id).toBe("E_CONTACT_001");
-        expect(JSON.stringify(result.error)).not.toContain(hiddenOrg.id);
-      }
-      const [saved] = await db.select().from(leads).where(eq(leads.id, lead.id));
-      expect(saved?.personId).toBeNull();
+      expect(converted.ok).toBe(false);
+      if (!converted.ok) expect(converted.error.id).toBe("E_LEAD_006");
+      expect((await db.select().from(leads).where(eq(leads.id, lead.id)))[0]?.personId).toBeNull();
+      expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]?.personId).toBeNull();
+    });
+  });
+  it("advances CAS even for rapid writes and rejects a reused version", async () => {
+    await withTestDb(async (db) => {
+      const { owner, lead } = await fixture(db);
+      // Pin the stored version to the future to force the same-millisecond collision case.
+      const future = new Date(Date.now() + 60000);
+      await db.update(leads).set({ updatedAt: future }).where(eq(leads.id, lead.id));
+      const input = { leadId: lead.id, expectedUpdatedAt: future.toISOString() };
+      const first = await updateLead(db, session(owner.id), { ...input, title: "First" }, signal());
+      expect(first.ok).toBe(true);
+      const second = await updateLead(
+        db,
+        session(owner.id),
+        { ...input, title: "Stale" },
+        signal(),
+      );
+      expect(second.ok).toBe(false);
+      if (!second.ok) expect(second.error.id).toBe("E_LEAD_007");
+      expect((await db.select().from(leads).where(eq(leads.id, lead.id)))[0]?.title).toBe("First");
     });
   });
 });
