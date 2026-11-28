@@ -19,6 +19,14 @@ test("synthetic selector fixture covers admin, editor, organization, deleted and
     users.map(({ values }) => values[3]),
     [true, false],
   );
+  const authAccounts = calls.filter(({ sql }) => sql.includes("INSERT INTO auth_accounts"));
+  assert.equal(authAccounts.length, 2);
+  // The native-auth user ID is UUID and account ID is text: reusing one SQL
+  // parameter for both columns is rejected by PostgreSQL's type inference.
+  for (const { sql, values } of authAccounts) {
+    assert.match(sql, /VALUES\(\$1,\$2,'credential',\$3\)/);
+    assert.equal(values[0], values[1]);
+  }
   const orgs = calls.filter(({ sql }) => sql.includes("INSERT INTO organizations"));
   assert.equal(orgs.length, 2);
   const people = calls.filter(({ sql }) => sql.includes("INSERT INTO persons"));
