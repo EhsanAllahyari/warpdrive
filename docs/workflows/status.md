@@ -35,6 +35,13 @@ At `de56245`, the eight ruleset-required checks and the three required CodeQL
 analyses are green; the failing `Gate and prepare release` check belongs to the
 manual release workflow and is not a required context.
 
+Review trail: documentation PR #1121; the AC1 evidence comments are on
+[#659](https://github.com/KhademOHAli1/warpdrive/issues/659#issuecomment-7311336922)
+and
+[#661](https://github.com/KhademOHAli1/warpdrive/issues/661#issuecomment-7311346086).
+The fork PR's workflow runs are `action_required` until a maintainer approves
+them, so no branch CI result exists yet; that approval is not an acceptance.
+
 ## WF020 / #677 source increment — qualification pending
 
 The typed mapping source cut adds semantic upstream catalogs, readable chips and
