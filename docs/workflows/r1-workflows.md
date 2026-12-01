@@ -465,10 +465,11 @@ Read: `id`, `subject`, `dueAt`, `dueDate`, `done`, `assigneeId`, `ownerId`,
 ### 8.5 "Now" comparison
 
 The runtime exposes the due instant and the activity's current values, but this
-review found **no expression that returns the current time**. Whether "still
-due" is decided by comparing `dueAt` with a value produced after the delay, or
-by relying on the delay wake itself, is an open decision recorded in §10. The
-template must not depend on an undocumented `now` binding.
+review did **not** find an expression that returns the current time; whether one
+exists is unverified. Whether "still due" is decided by comparing `dueAt` with a
+value produced after the delay, or by relying on the delay wake itself, is an
+open decision recorded in §10. The template must not depend on an undocumented
+`now` binding.
 
 ### 8.6 Acceptance runs required
 
